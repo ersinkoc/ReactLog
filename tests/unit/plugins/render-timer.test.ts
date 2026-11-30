@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderTimer } from '../../../src/plugins/optional/render-timer'
-import type { Kernel, MountEvent, UpdateEvent } from '../../../src/types'
+import type { Kernel, MountEvent } from '../../../src/types'
 
 describe('renderTimer plugin', () => {
   let mockKernel: Kernel

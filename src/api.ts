@@ -1,5 +1,6 @@
 import type { Kernel, LogStore, LogEntry, LogFilter, Plugin } from './types'
 import { getGlobalKernel } from './react/provider'
+import { safeStringify } from './utils'
 
 /**
  * Get the global kernel instance
@@ -59,7 +60,7 @@ export function exportLogs(pretty: boolean = false): string {
     totalLogs: logs.entries.length,
   }
 
-  return pretty ? JSON.stringify(exportData, null, 2) : JSON.stringify(exportData)
+  return pretty ? safeStringify(exportData, 2) : safeStringify(exportData)
 }
 
 /**

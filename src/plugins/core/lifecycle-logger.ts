@@ -7,6 +7,7 @@ import type {
   LifecycleLoggerAPI,
   LifecycleRecord,
 } from '../../types'
+import { setBounded, pushBounded, MAX_TRACKED_COMPONENTS, MAX_HISTORY_PER_COMPONENT } from '../../utils'
 
 /**
  * Component lifecycle data
@@ -26,7 +27,6 @@ interface ComponentLifecycle {
  */
 export function lifecycleLogger(): Plugin & { api: LifecycleLoggerAPI } {
   const components = new Map<string, ComponentLifecycle>()
-  let kernel: Kernel | null = null
 
   const api: LifecycleLoggerAPI = {
     getMountTime(componentId: string): number | null {
@@ -63,12 +63,11 @@ export function lifecycleLogger(): Plugin & { api: LifecycleLoggerAPI } {
     version: '1.0.0',
     type: 'core',
 
-    install(k: Kernel): void {
-      kernel = k
+    install(_k: Kernel): void {
+      // No kernel access needed
     },
 
     uninstall(): void {
-      kernel = null
       components.clear()
     },
 
@@ -90,18 +89,18 @@ export function lifecycleLogger(): Plugin & { api: LifecycleLoggerAPI } {
             },
           ],
         }
-        components.set(event.componentId, lifecycle)
+        setBounded(components, event.componentId, lifecycle, MAX_TRACKED_COMPONENTS)
       },
 
       onUnmount(event: UnmountEvent): void {
         const component = components.get(event.componentId)
         if (component) {
           component.unmountTime = event.timestamp
-          component.history.push({
+          pushBounded(component.history, {
             type: 'unmount',
             timestamp: event.timestamp,
             details: `Unmounted after ${event.lifetime}ms`,
-          })
+          }, MAX_HISTORY_PER_COMPONENT)
         }
       },
 
@@ -109,11 +108,11 @@ export function lifecycleLogger(): Plugin & { api: LifecycleLoggerAPI } {
         const component = components.get(event.componentId)
         if (component) {
           component.updateCount++
-          component.history.push({
+          pushBounded(component.history, {
             type: 'update',
             timestamp: event.timestamp,
             details: `Update #${event.renderCount} (${event.reason})`,
-          })
+          }, MAX_HISTORY_PER_COMPONENT)
         }
       },
     },

@@ -7,6 +7,13 @@ import type { Kernel } from '../types'
 export const ReactLogContext = createContext<Kernel | null>(null)
 
 /**
+ * Internal: changes whenever the provider (un)installs optional plugins, so
+ * components that look up plugins (DebugPanel) re-render.
+ * @internal
+ */
+export const PluginsVersionContext = createContext(0)
+
+/**
  * Hook to access the ReactLog kernel from context
  *
  * @returns The kernel instance

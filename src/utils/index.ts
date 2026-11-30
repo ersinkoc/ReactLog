@@ -25,3 +25,10 @@ export {
   padString,
   formatNumber,
 } from './format'
+export {
+  MAX_TRACKED_COMPONENTS,
+  MAX_HISTORY_PER_COMPONENT,
+  setBounded,
+  pushBounded,
+} from './bounded'
+export { safeStringify } from './safe-json'

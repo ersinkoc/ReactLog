@@ -17,10 +17,10 @@ import {
 import type { Kernel } from '../../src/types'
 
 describe('API', () => {
-  let capturedKernel: Kernel | null = null
+  let _capturedKernel: Kernel | null = null
 
   beforeEach(() => {
-    capturedKernel = null
+    _capturedKernel = null
     vi.useFakeTimers()
   })
 
@@ -35,7 +35,7 @@ describe('API', () => {
 
   function renderWithProvider(children: React.ReactNode) {
     return render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider onReady={(k) => { _capturedKernel = k }}>
         {children}
       </ReactLogProvider>
     )

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React from 'react'
 import type { LogProps } from '../../types'
 import { useLog } from '../hooks/use-log'
 
@@ -20,19 +20,17 @@ export function Log({
   trackEffects = true,
   trackContext = false,
 }: LogProps): React.ReactElement {
-  const { trackProps: doTrackProps } = useLog(name, {
+  // Track props from children if it's a single element with props
+  const childProps = React.isValidElement(children)
+    ? (children.props as Record<string, unknown>)
+    : undefined
+
+  useLog(name, {
+    ...(childProps !== undefined && { props: childProps }),
     trackProps,
     trackState,
     trackEffects,
     trackContext,
-  })
-
-  // Track props from children if it's a single element with props
-  useEffect(() => {
-    if (trackProps && React.isValidElement(children)) {
-      const childProps = children.props as Record<string, unknown>
-      doTrackProps(childProps)
-    }
   })
 
   return <>{children}</>

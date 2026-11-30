@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React, { useState } from 'react'
-import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, act } from '@testing-library/react'
 import { ReactLogProvider } from '../../../src/react/provider'
 import { useLog } from '../../../src/react/hooks/use-log'
 import type { Kernel } from '../../../src/types'

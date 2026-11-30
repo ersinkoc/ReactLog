@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { EventBus, createEventBus } from '../../../src/kernel/event-bus'
-import type { MountEvent, KernelEvent, LogEntry } from '../../../src/types'
+import type { MountEvent, LogEntry } from '../../../src/types'
 
 describe('EventBus', () => {
   let eventBus: EventBus
@@ -9,7 +9,7 @@ describe('EventBus', () => {
     eventBus = createEventBus()
   })
 
-  const createMockEvent = (type: string = 'mount'): MountEvent => ({
+  const createMockEvent = (_type: string = 'mount'): MountEvent => ({
     type: 'mount',
     componentId: 'test-id',
     componentName: 'TestComponent',

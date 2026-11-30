@@ -5,6 +5,100 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-11-30
+
+### Fixed
+
+- **StrictMode**: `useLog` no longer emits a phantom `unmount` right after
+  mount under React 18 StrictMode, and the real unmount is reported again
+  (1.0.1 lost it). Update events are counted once per commit, so
+  `renderCount` no longer jumps by two in StrictMode.
+- **StrictMode**: the programmatic API (`getKernel()`, `getLogs()`, ...)
+  returned `null` after StrictMode's effect replay; it now keeps working.
+- **Provider plugin lifecycle**: optional plugins are now installed in a
+  layout effect instead of during render. The debug panel is no longer
+  created twice under StrictMode, it is removed (with its keyboard listener)
+  when `ReactLogProvider` unmounts, and it is not created at all when
+  `enabled={false}`. Plugins still receive the first mount events.
+- **Provider**: an inline `onReady` callback was called on every re-render;
+  it is now called once per provider.
+- **remote-logger**: logs below `batchSize` were never sent (the
+  `batchInterval` timer only re-checked for a full batch); they are now sent
+  when `batchInterval` elapses.
+- **remote-logger**: a throwing `onSuccess` callback caused an already
+  delivered batch to be retried and sent again; a throwing `transform`
+  caused an unhandled promise rejection. Both are now reported without
+  side effects.
+- **remote-logger / exportLogs / fileExporter**: entries whose props contain
+  circular structures (for example React elements passed as `children`) or
+  `BigInt` values made `JSON.stringify` throw, so the whole batch/export
+  failed. They are now serialized (`"[Circular]"`, decimal strings, ...).
+- **remote-logger**: the failed-log buffer grew without limit while the
+  endpoint was down; it is now capped (`maxBufferSize`, default 1000).
+- **render-chain**: two components re-rendering each other alternately
+  created a parent cycle; `getRootCause()` then looped forever and
+  `visualizeChain()` recursed until stack overflow. Cycles are no longer
+  created, re-parented nodes are detached from their old parent, and walks
+  are guarded.
+- **render-timer**: the time between two updates (idle time) was reported as
+  render time, producing false "Slow render" warnings; each update also
+  recomputed statistics over every past render (quadratic, and
+  `Math.min(...times)` overflows the stack on very long sessions). Render
+  time is now measured by `useLog` (`renderDuration`, render start to
+  commit) and statistics are kept as running values.
+- **Memory**: lifecycle-logger, props-tracker, state-tracker, effect-tracker,
+  context-tracker, render-timer and render-chain kept per-component state
+  and history forever. They now keep at most 1000 components and 100 history
+  records per component.
+- **panel-ui**: the filter input lost focus after every keystroke because
+  each re-render replaced it; focus and caret are now preserved. Installing
+  the same panel plugin instance twice no longer leaks a second panel.
+- **context-tracker**: after uninstall + install (as happens when the
+  provider is toggled) the contexts configured with `contexts: [...]` were
+  forgotten.
+- **Formatting**: emitting an event whose value is an invalid `Date` threw
+  `RangeError: Invalid time value` from `kernel.emit`.
+- **useLogMetrics / useAllMetrics**: no longer re-render their component for
+  log entries that do not change the returned metrics.
+
+### Added
+
+- `useLog(name, { props })`: records the given props in the mount event and
+  logs a props diff on every committed re-render. `withLog` and `<Log>` use
+  it, so their mount events now include the initial props.
+- `renderDuration` on `mount` / `update` events emitted by `useLog`.
+- `remoteLogger` options `maxBufferSize` (default 1000) and `flushOnUnload`
+  (default `true`): pending logs are sent with `navigator.sendBeacon` (or
+  `fetch` with `keepalive` when custom headers are set) on `pagehide` /
+  when the page becomes hidden. The batch timer is `unref`'d in Node.
+
+### Changed
+
+- `remoteLogger` sends a partial batch after `batchInterval` (previously
+  never) — expect more, smaller requests on low-traffic pages.
+- `withLog` / `<Log>`: the first props are part of the `mount` event instead
+  of a separate `props-change` event listing every prop as added.
+- Optional plugins are uninstalled when the provider unmounts or becomes
+  disabled, and re-installed when it is enabled again.
+- `react-dom` is now an optional peer dependency (the package never imports
+  it).
+- Packaging: shared code is emitted once in a chunk used by both entry
+  points (`splitting: true`); `./package.json` is exported; README,
+  CHANGELOG and LICENSE are included in the archive.
+- Tooling: ESLint (including `react-hooks` rules), `check`,
+  `test:package` (installs the packed archive and runs ESM/CJS/type checks
+  and SSR smoke tests in plain Node), CI on Node 18–24, and a manual
+  trusted-publishing workflow replacing the token-based release workflow.
+
+### Documentation
+
+- README: documents what is and is not tracked automatically (effects and
+  context reads are not intercepted), that logging is enabled in production
+  unless `enabled` is set, privacy considerations for remote logging, SSR and
+  StrictMode behavior, and memory bounds.
+
+---
+
 ## [1.0.1] - 2025-12-28
 
 ### Fixed

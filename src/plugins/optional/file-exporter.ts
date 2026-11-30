@@ -7,6 +7,7 @@ import type {
   FileExporterAPI,
   ExportData,
 } from '../../types'
+import { safeStringify } from '../../utils'
 
 /**
  * Default options for file exporter
@@ -124,8 +125,8 @@ export function fileExporter(
     exportJSON(filename?: string): void {
       const data = getExportDataInternal()
       const jsonStr = options.prettyPrint
-        ? JSON.stringify(data, null, 2)
-        : JSON.stringify(data)
+        ? safeStringify(data, 2)
+        : safeStringify(data)
       const fname = filename ?? `reactlog-export-${Date.now()}.json`
       downloadFileInternal(jsonStr, fname, 'application/json')
     },

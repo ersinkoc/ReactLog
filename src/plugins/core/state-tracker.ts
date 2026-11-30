@@ -7,6 +7,7 @@ import type {
   StateSnapshot,
   HookState,
 } from '../../types'
+import { setBounded, pushBounded, MAX_TRACKED_COMPONENTS, MAX_HISTORY_PER_COMPONENT } from '../../utils'
 
 /**
  * Component state data
@@ -25,7 +26,6 @@ interface ComponentState {
  */
 export function stateTracker(): Plugin & { api: StateTrackerAPI } {
   const components = new Map<string, ComponentState>()
-  let kernel: Kernel | null = null
 
   const api: StateTrackerAPI = {
     getCurrentState(componentId: string): StateSnapshot | null {
@@ -58,12 +58,11 @@ export function stateTracker(): Plugin & { api: StateTrackerAPI } {
     version: '1.0.0',
     type: 'core',
 
-    install(k: Kernel): void {
-      kernel = k
+    install(_k: Kernel): void {
+      // No kernel access needed
     },
 
     uninstall(): void {
-      kernel = null
       components.clear()
     },
 
@@ -83,7 +82,7 @@ export function stateTracker(): Plugin & { api: StateTrackerAPI } {
         const initialState = event.initialState
         if (initialState && typeof initialState === 'object') {
           let hookIndex = 0
-          for (const [key, value] of Object.entries(initialState)) {
+          for (const value of Object.values(initialState)) {
             stateData.currentHooks.set(hookIndex, {
               index: hookIndex,
               type: 'useState',
@@ -102,7 +101,7 @@ export function stateTracker(): Plugin & { api: StateTrackerAPI } {
           }
         }
 
-        components.set(event.componentId, stateData)
+        setBounded(components, event.componentId, stateData, MAX_TRACKED_COMPONENTS)
       },
 
       onStateChange(event: StateChangeEvent): void {
@@ -120,10 +119,10 @@ export function stateTracker(): Plugin & { api: StateTrackerAPI } {
         component.changeCount++
 
         // Add to history
-        component.history.push({
+        pushBounded(component.history, {
           timestamp: event.timestamp,
           hooks: Array.from(component.currentHooks.values()),
-        })
+        }, MAX_HISTORY_PER_COMPONENT)
       },
     },
   }

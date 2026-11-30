@@ -6,6 +6,7 @@ import type {
   ContextTrackerAPI,
   ContextRecord,
 } from '../../types'
+import { setBounded, pushBounded, MAX_TRACKED_COMPONENTS, MAX_HISTORY_PER_COMPONENT } from '../../utils'
 
 /**
  * Component context data
@@ -37,11 +38,15 @@ export function contextTracker(
   const trackedContexts = new Set<string>()
 
   // Initialize tracked contexts from options
-  if (options.contexts) {
-    for (const ctx of options.contexts) {
-      trackedContexts.add(ctx)
+  function resetTrackedContexts(): void {
+    trackedContexts.clear()
+    if (options.contexts) {
+      for (const ctx of options.contexts) {
+        trackedContexts.add(ctx)
+      }
     }
   }
+  resetTrackedContexts()
 
   function shouldTrack(contextName: string): boolean {
     if (options.trackAll) return true
@@ -75,7 +80,8 @@ export function contextTracker(
 
     uninstall(): void {
       components.clear()
-      trackedContexts.clear()
+      // Keep the configured contexts so a re-install keeps tracking them
+      resetTrackedContexts()
     },
 
     hooks: {
@@ -94,7 +100,7 @@ export function contextTracker(
             contexts: new Map(),
             history: new Map(),
           }
-          components.set(event.componentId, component)
+          setBounded(components, event.componentId, component, MAX_TRACKED_COMPONENTS)
         }
 
         // Update current context value
@@ -107,12 +113,12 @@ export function contextTracker(
           component.history.set(event.contextName, contextHistory)
         }
 
-        contextHistory.push({
+        pushBounded(contextHistory, {
           timestamp: event.timestamp,
           contextName: event.contextName,
           prevValue: event.prevValue,
           nextValue: event.nextValue,
-        })
+        }, MAX_HISTORY_PER_COMPONENT)
       },
     },
 

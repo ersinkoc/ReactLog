@@ -12,5 +12,6 @@ export default defineConfig({
   external: ['react', 'react-dom'],
   treeshake: true,
   minify: false,
-  splitting: false,
+  // Shared code (kernel, utils) lives in one chunk used by both entries
+  splitting: true,
 })

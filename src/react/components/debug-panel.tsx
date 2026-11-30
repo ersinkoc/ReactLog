@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useContext, useEffect, useState, useCallback } from 'react'
 import type { DebugPanelProps, LogEntry, PanelUIAPI, Plugin } from '../../types'
-import { useOptionalLogContext } from '../context'
+import { useOptionalLogContext, PluginsVersionContext } from '../context'
 
 /**
  * DebugPanel component for displaying logs
@@ -16,6 +16,8 @@ export function DebugPanel({
   defaultCollapsed = false,
 }: DebugPanelProps): React.ReactElement | null {
   const kernel = useOptionalLogContext()
+  // Re-render when the provider installs/uninstalls optional plugins
+  useContext(PluginsVersionContext)
   const [isOpen, setIsOpen] = useState(!defaultCollapsed)
   const [logs, setLogs] = useState<LogEntry[]>([])
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderChain } from '../../../src/plugins/optional/render-chain'
-import type { Kernel, MountEvent, UpdateEvent } from '../../../src/types'
+import type { Kernel, MountEvent } from '../../../src/types'
 
 describe('renderChain plugin', () => {
   let mockKernel: Kernel

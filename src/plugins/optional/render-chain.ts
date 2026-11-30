@@ -7,6 +7,7 @@ import type {
   RenderChainAPI,
   RenderChainNode,
 } from '../../types'
+import { MAX_TRACKED_COMPONENTS } from '../../utils'
 
 /**
  * Default options for render chain
@@ -33,7 +34,50 @@ export function renderChain(
   const childrenMap = new Map<string, Set<string>>()
   let lastRenderTimestamp = 0
   let lastRenderComponentId: string | null = null
-  let kernel: Kernel | null = null
+
+  /**
+   * Returns true if `ancestorId` is reachable by walking up from `componentId`
+   */
+  function isAncestor(ancestorId: string, componentId: string): boolean {
+    const visited = new Set<string>()
+    let current: string | undefined = componentId
+    while (current !== undefined && !visited.has(current)) {
+      if (current === ancestorId) return true
+      visited.add(current)
+      current = parentMap.get(current)
+    }
+    return false
+  }
+
+  /**
+   * Detaches a node from its current parent
+   */
+  function detachFromParent(componentId: string): void {
+    const oldParentId = parentMap.get(componentId)
+    if (oldParentId === undefined) return
+    parentMap.delete(componentId)
+    childrenMap.get(oldParentId)?.delete(componentId)
+    if (childrenMap.get(oldParentId)?.size === 0) childrenMap.delete(oldParentId)
+    const oldParent = nodes.get(oldParentId)
+    if (oldParent) {
+      oldParent.triggered = oldParent.triggered.filter((id) => id !== componentId)
+    }
+  }
+
+  /**
+   * Removes a node and all its links (used to keep memory bounded)
+   */
+  function removeNode(componentId: string): void {
+    detachFromParent(componentId)
+    for (const childId of childrenMap.get(componentId) ?? []) {
+      parentMap.delete(childId)
+      const child = nodes.get(childId)
+      if (child) child.triggeredBy = null
+    }
+    childrenMap.delete(componentId)
+    nodes.delete(componentId)
+    if (lastRenderComponentId === componentId) lastRenderComponentId = null
+  }
 
   function updateChain(componentId: string, componentName: string, timestamp: number): void {
     // Check if this render is part of the current chain
@@ -50,13 +94,30 @@ export function renderChain(
         timestamp,
       }
       nodes.set(componentId, node)
+      while (nodes.size > MAX_TRACKED_COMPONENTS) {
+        const oldest = nodes.keys().next()
+        /* c8 ignore next - a map larger than the limit always has a first key */
+        if (oldest.done) break
+        removeNode(oldest.value)
+      }
     }
 
     node.timestamp = timestamp
 
-    if (isPartOfChain && lastRenderComponentId && lastRenderComponentId !== componentId) {
+    if (
+      isPartOfChain &&
+      lastRenderComponentId &&
+      lastRenderComponentId !== componentId &&
+      // Never create a cycle (A triggers B triggers A): it would make
+      // getRootCause() loop forever and visualizeChain() recurse forever.
+      !isAncestor(componentId, lastRenderComponentId)
+    ) {
       // This component was triggered by the last rendered component
       const parentId = lastRenderComponentId
+
+      if (parentMap.get(componentId) !== parentId) {
+        detachFromParent(componentId)
+      }
 
       // Update parent relationship
       node.triggeredBy = parentId
@@ -94,10 +155,12 @@ export function renderChain(
   function buildTreeVisualization(
     componentId: string,
     prefix: string = '',
-    isLast: boolean = true
+    isLast: boolean = true,
+    visited: Set<string> = new Set()
   ): string {
     const node = nodes.get(componentId)
-    if (!node) return ''
+    if (!node || visited.has(componentId)) return ''
+    visited.add(componentId)
 
     const connector = isLast ? '\u2514\u2500 ' : '\u251C\u2500 '
     const line = prefix + connector + node.componentName + '\n'
@@ -108,7 +171,7 @@ export function renderChain(
     children.forEach((childId, index) => {
       const isChildLast = index === children.length - 1
       const newPrefix = prefix + (isLast ? '   ' : '\u2502  ')
-      childLines += buildTreeVisualization(childId, newPrefix, isChildLast)
+      childLines += buildTreeVisualization(childId, newPrefix, isChildLast, visited)
     })
 
     return line + childLines
@@ -123,7 +186,9 @@ export function renderChain(
       let currentId: string | undefined = componentId
       let rootId: string | null = null
 
-      while (currentId) {
+      const visited = new Set<string>()
+      while (currentId && !visited.has(currentId)) {
+        visited.add(currentId)
         rootId = currentId
         currentId = parentMap.get(currentId)
       }
@@ -164,12 +229,11 @@ export function renderChain(
     version: '1.0.0',
     type: 'optional',
 
-    install(k: Kernel): void {
-      kernel = k
+    install(_k: Kernel): void {
+      // No kernel access needed
     },
 
     uninstall(): void {
-      kernel = null
       nodes.clear()
       parentMap.clear()
       childrenMap.clear()

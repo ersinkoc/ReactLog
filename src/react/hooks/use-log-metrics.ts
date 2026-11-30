@@ -3,6 +3,25 @@ import type { ComponentMetrics, LogEntry } from '../../types'
 import { useOptionalLogContext } from '../context'
 
 /**
+ * Compares two metrics objects ignoring `lifetime`, which is derived from
+ * the current time and would otherwise make every comparison unequal.
+ */
+function sameMetrics(a: ComponentMetrics | null, b: ComponentMetrics | null): boolean {
+  if (a === b) return true
+  if (!a || !b) return false
+  return (
+    a.componentId === b.componentId &&
+    a.componentName === b.componentName &&
+    a.mountTime === b.mountTime &&
+    a.unmountTime === b.unmountTime &&
+    a.updateCount === b.updateCount &&
+    a.renderCount === b.renderCount &&
+    a.lastUpdate === b.lastUpdate &&
+    a.isCurrentlyMounted === b.isCurrentlyMounted
+  )
+}
+
+/**
  * useLogMetrics hook for getting metrics about a component
  *
  * @param componentName - Name of the component to get metrics for
@@ -29,6 +48,7 @@ export function useLogMetrics(componentName: string): ComponentMetrics | null {
       setMetrics(null)
       return
     }
+
 
     // Extract metrics from logs
     let mountTime: number | null = null
@@ -72,7 +92,7 @@ export function useLogMetrics(componentName: string): ComponentMetrics | null {
       : null
     /* c8 ignore stop */
 
-    setMetrics({
+    const next: ComponentMetrics = {
       componentId,
       componentName,
       mountTime,
@@ -82,7 +102,10 @@ export function useLogMetrics(componentName: string): ComponentMetrics | null {
       renderCount,
       lastUpdate,
       isCurrentlyMounted,
-    })
+    }
+    // Keep the previous object when nothing changed, so unrelated log
+    // entries do not re-render every metrics consumer.
+    setMetrics((prev) => (sameMetrics(prev, next) ? prev : next))
   }, [kernel, componentName])
 
   // Update metrics on mount and when logs change
@@ -92,12 +115,14 @@ export function useLogMetrics(componentName: string): ComponentMetrics | null {
     updateMetrics()
 
     // Subscribe to log updates
-    const unsubscribe = kernel.onLog(() => {
-      updateMetrics()
+    const unsubscribe = kernel.onLog((entry) => {
+      if (entry.componentName === componentName) {
+        updateMetrics()
+      }
     })
 
     return unsubscribe
-  }, [kernel, updateMetrics])
+  }, [kernel, componentName, updateMetrics])
 
   return metrics
 }
@@ -178,7 +203,11 @@ export function useAllMetrics(): ComponentMetrics[] {
       })
     }
 
-    setAllMetrics(metrics)
+    setAllMetrics((prev) =>
+      prev.length === metrics.length && prev.every((m, i) => sameMetrics(m, metrics[i] ?? null))
+        ? prev
+        : metrics
+    )
   }, [kernel])
 
   useEffect(() => {

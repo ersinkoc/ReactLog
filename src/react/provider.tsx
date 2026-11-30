@@ -1,8 +1,8 @@
-import React, { useEffect, useMemo, useRef } from 'react'
-import type { ReactLogProviderProps, Kernel } from '../types'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { ReactLogProviderProps, Kernel, Plugin } from '../types'
 import { createKernel } from '../kernel'
 import { installCorePlugins } from '../plugins/core'
-import { ReactLogContext } from './context'
+import { ReactLogContext, PluginsVersionContext } from './context'
 
 /**
  * Global kernel reference for programmatic API
@@ -17,8 +17,24 @@ export function getGlobalKernel(): Kernel | null {
 }
 
 /**
+ * useLayoutEffect on the client, useEffect on the server (avoids React's
+ * SSR warning; neither runs during server rendering anyway).
+ */
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
+
+/**
  * ReactLogProvider component
- * Wraps the application and provides the kernel context
+ * Wraps the application and provides the kernel context.
+ *
+ * Optional plugins are installed in a (layout) effect rather than during
+ * render, so that:
+ * - React StrictMode's double render does not install them twice (e.g. two
+ *   debug panels in the DOM),
+ * - they are uninstalled (panel removed, timers/listeners released) when the
+ *   provider unmounts or `enabled` becomes false,
+ * - nothing touches the DOM during server rendering.
+ * Layout effects run before any child's passive effects, so plugins still
+ * receive the first mount events of children.
  */
 export function ReactLogProvider({
   children,
@@ -27,36 +43,53 @@ export function ReactLogProvider({
   options = {},
   onReady,
 }: ReactLogProviderProps): React.ReactElement {
-  const kernelRef = useRef<Kernel | null>(null)
+  // Plugins are read once, like the kernel itself.
+  const pluginsRef = useRef<Plugin[]>(plugins)
+  const onReadyRef = useRef(onReady)
+  onReadyRef.current = onReady
+  const readyCalledForRef = useRef<Kernel | null>(null)
+  const [pluginsVersion, setPluginsVersion] = useState(0)
 
-  // Create kernel only once
-  const kernel = useMemo(() => {
+  // Create kernel only once. Core plugins have no side effects outside the
+  // kernel, so creating them during render is safe.
+  const [kernel] = useState(() => {
     const k = createKernel({
       enabled,
       ...(options.maxLogs !== undefined && { maxLogs: options.maxLogs }),
       ...(options.logLevel !== undefined && { logLevel: options.logLevel }),
     })
-
-    // Install core plugins
     installCorePlugins(k)
-
-    // Install optional plugins
-    for (const plugin of plugins) {
-      k.register(plugin)
-    }
-
-    kernelRef.current = k
-    globalKernel = k
-
     return k
-  }, []) // Empty deps - kernel created once
+  })
 
-  // Handle enabled prop changes
-  useEffect(() => {
+  // Enable/disable, install/uninstall optional plugins, publish global kernel
+  useIsomorphicLayoutEffect(() => {
+    globalKernel = kernel
+    const installed: string[] = []
+
     if (enabled) {
       kernel.enable()
+      for (const plugin of pluginsRef.current) {
+        try {
+          kernel.register(plugin)
+          installed.push(plugin.name)
+        } catch (error) {
+          console.error(`[ReactLog] Failed to register plugin "${plugin.name}":`, error)
+        }
+      }
+      setPluginsVersion((v) => v + 1)
     } else {
       kernel.disable()
+    }
+
+    return () => {
+      kernel.disable()
+      for (const name of installed) {
+        kernel.unregister(name)
+      }
+      if (globalKernel === kernel) {
+        globalKernel = null
+      }
     }
   }, [enabled, kernel])
 
@@ -70,28 +103,20 @@ export function ReactLogProvider({
     }
   }, [options.maxLogs, options.logLevel, kernel])
 
-  // Call onReady callback
+  // Call onReady once per kernel, after optional plugins are installed.
+  // The callback is read from a ref so an inline arrow function does not
+  // trigger it on every render.
   useEffect(() => {
-    if (onReady && kernel.isEnabled()) {
-      onReady(kernel)
-    }
-  }, [onReady, kernel])
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (kernelRef.current) {
-        kernelRef.current.disable()
-        if (globalKernel === kernelRef.current) {
-          globalKernel = null
-        }
-      }
-    }
-  }, [])
+    if (!enabled || readyCalledForRef.current === kernel) return
+    readyCalledForRef.current = kernel
+    onReadyRef.current?.(kernel)
+  }, [enabled, kernel])
 
   return (
     <ReactLogContext.Provider value={kernel}>
-      {children}
+      <PluginsVersionContext.Provider value={pluginsVersion}>
+        {children}
+      </PluginsVersionContext.Provider>
     </ReactLogContext.Provider>
   )
 }

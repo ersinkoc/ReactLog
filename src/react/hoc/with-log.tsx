@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React from 'react'
 import type { WithLogOptions } from '../../types'
 import { useLog } from '../hooks/use-log'
 
@@ -26,17 +26,13 @@ export function withLog<P extends object>(
   } = options
 
   function WithLogComponent(props: P): React.ReactElement {
-    const { trackProps: doTrackProps } = useLog(name, {
+    // Props are passed to useLog so the mount event carries them and every
+    // committed re-render diffs them against the previous ones.
+    useLog(name, {
+      props: props as Record<string, unknown>,
       trackProps,
       trackState,
       trackEffects,
-    })
-
-    // Track props on each render
-    useEffect(() => {
-      if (trackProps) {
-        doTrackProps(props as Record<string, unknown>)
-      }
     })
 
     return React.createElement(WrappedComponent, props)

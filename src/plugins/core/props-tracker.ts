@@ -7,6 +7,7 @@ import type {
   PropsSnapshot,
   PropChangeStats,
 } from '../../types'
+import { setBounded, pushBounded, MAX_TRACKED_COMPONENTS, MAX_HISTORY_PER_COMPONENT } from '../../utils'
 
 /**
  * Component props data
@@ -16,6 +17,7 @@ interface ComponentProps {
   componentName: string
   currentProps: Record<string, unknown>
   history: PropsSnapshot[]
+  changeCount: number
   changeStats: Map<string, { count: number; lastChanged: number }>
 }
 
@@ -25,7 +27,6 @@ interface ComponentProps {
  */
 export function propsTracker(): Plugin & { api: PropsTrackerAPI } {
   const components = new Map<string, ComponentProps>()
-  let kernel: Kernel | null = null
 
   const api: PropsTrackerAPI = {
     getCurrentProps(componentId: string): Record<string, unknown> | null {
@@ -39,7 +40,7 @@ export function propsTracker(): Plugin & { api: PropsTrackerAPI } {
     getChangeCount(componentId: string): number {
       const component = components.get(componentId)
       if (!component) return 0
-      return component.history.length - 1 // Subtract initial snapshot
+      return component.changeCount
     },
 
     getMostChangedProps(componentId: string, limit: number = 10): PropChangeStats[] {
@@ -62,12 +63,11 @@ export function propsTracker(): Plugin & { api: PropsTrackerAPI } {
     version: '1.0.0',
     type: 'core',
 
-    install(k: Kernel): void {
-      kernel = k
+    install(_k: Kernel): void {
+      // No kernel access needed
     },
 
     uninstall(): void {
-      kernel = null
       components.clear()
     },
 
@@ -87,8 +87,9 @@ export function propsTracker(): Plugin & { api: PropsTrackerAPI } {
             },
           ],
           changeStats: new Map(),
+          changeCount: 0,
         }
-        components.set(event.componentId, propsData)
+        setBounded(components, event.componentId, propsData, MAX_TRACKED_COMPONENTS)
       },
 
       onPropsChange(event: PropsChangeEvent): void {
@@ -117,11 +118,12 @@ export function propsTracker(): Plugin & { api: PropsTrackerAPI } {
         }
 
         // Add to history
-        component.history.push({
+        component.changeCount++
+        pushBounded(component.history, {
           timestamp: event.timestamp,
           props: { ...component.currentProps },
           changes: event.changes,
-        })
+        }, MAX_HISTORY_PER_COMPONENT)
       },
     },
   }

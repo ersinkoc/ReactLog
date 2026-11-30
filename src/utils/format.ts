@@ -85,7 +85,7 @@ export function formatValue(value: unknown, depth: number = 0): string {
   }
 
   if (value instanceof Date) {
-    return value.toISOString()
+    return Number.isNaN(value.getTime()) ? 'Invalid Date' : value.toISOString()
   }
 
   if (value instanceof RegExp) {

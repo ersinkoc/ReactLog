@@ -36,6 +36,11 @@ export interface MountEvent extends BaseEvent {
   type: 'mount'
   props: Record<string, unknown>
   initialState: Record<string, unknown>
+  /**
+   * Approximate time in ms from the start of this component's render to the
+   * commit of that render (includes rendering its children). Set by `useLog`.
+   */
+  renderDuration?: number
 }
 
 /**
@@ -58,6 +63,11 @@ export interface UpdateEvent extends BaseEvent {
   type: 'update'
   reason: UpdateReason
   renderCount: number
+  /**
+   * Approximate time in ms from the start of this component's render to the
+   * commit of that render (includes rendering its children). Set by `useLog`.
+   */
+  renderDuration?: number
 }
 
 /**
@@ -331,9 +341,23 @@ export interface ReactLogOptions {
  */
 export interface UseLogOptions {
   name?: string
+  /**
+   * Current props of the component. When given, they are included in the
+   * mount event and every change between renders is emitted as a
+   * `props-change` event (when `trackProps` is not false).
+   */
+  props?: Record<string, unknown>
   trackProps?: boolean
   trackState?: boolean
+  /**
+   * Reserved. Effects are not intercepted automatically; emit
+   * `effect-run` / `effect-cleanup` events through the kernel to track them.
+   */
   trackEffects?: boolean
+  /**
+   * Reserved. Context reads are not intercepted automatically; emit
+   * `context-change` events through the kernel to track them.
+   */
   trackContext?: boolean
 }
 
@@ -706,6 +730,18 @@ export interface RemoteLoggerOptions {
   transform?: (entry: LogEntry) => unknown
   onError?: (error: Error) => void
   onSuccess?: (response: Response) => void
+  /**
+   * Maximum number of entries kept in the pending and failed buffers
+   * (each). When exceeded the oldest entries are dropped. Default: 1000.
+   */
+  maxBufferSize?: number
+  /**
+   * Send pending entries when the page is being hidden or unloaded
+   * (`pagehide` / `visibilitychange`), using `navigator.sendBeacon` when no
+   * custom headers are configured and `fetch(..., { keepalive: true })`
+   * otherwise. Default: true.
+   */
+  flushOnUnload?: boolean
 }
 
 /**

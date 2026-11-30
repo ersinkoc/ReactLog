@@ -227,6 +227,13 @@ export function panelUI(
   function renderPanel(): void {
     if (!panelElement || !state.isOpen) return
 
+    // Re-rendering replaces the filter input; remember whether the user was
+    // typing in it so focus and caret survive the re-render.
+    const previousInput = shadowRoot?.activeElement as HTMLInputElement | null | undefined
+    const restoreFocus = !!previousInput && previousInput.classList?.contains('reactlog-filter')
+    const selectionStart = restoreFocus ? previousInput!.selectionStart : null
+    const selectionEnd = restoreFocus ? previousInput!.selectionEnd : null
+
     // Clear panel
     while (panelElement.firstChild) {
       panelElement.removeChild(panelElement.firstChild)
@@ -327,6 +334,15 @@ export function panelUI(
 
     // Scroll to bottom
     content.scrollTop = content.scrollHeight
+
+    if (restoreFocus) {
+      filterInput.focus()
+      try {
+        filterInput.setSelectionRange(selectionStart, selectionEnd)
+      } catch {
+        /* c8 ignore next - some input types do not support selection */
+      }
+    }
   }
 
   function renderCollapsed(): void {
@@ -428,6 +444,21 @@ export function panelUI(
     }
   }
 
+  function teardown(): void {
+    if (unsubscribeLog) {
+      unsubscribeLog()
+      unsubscribeLog = null
+    }
+
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('keydown', handleKeydown)
+      destroyPanel()
+    }
+
+    kernel = null
+    state.logs = []
+  }
+
   const api: PanelUIAPI = {
     open(): void {
       state.isOpen = true
@@ -478,6 +509,9 @@ export function panelUI(
     type: 'optional',
 
     install(k: Kernel): void {
+      // A plugin instance owns at most one panel: installing it again (for
+      // example on another kernel) first tears down the previous one.
+      teardown()
       kernel = k
 
       // Get existing logs
@@ -505,18 +539,7 @@ export function panelUI(
     },
 
     uninstall(): void {
-      if (unsubscribeLog) {
-        unsubscribeLog()
-        unsubscribeLog = null
-      }
-
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('keydown', handleKeydown)
-        destroyPanel()
-      }
-
-      kernel = null
-      state.logs = []
+      teardown()
     },
 
     api: api as unknown as Record<string, unknown>,

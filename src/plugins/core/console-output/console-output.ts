@@ -35,7 +35,6 @@ export function consoleOutput(
   userOptions: Partial<ConsoleOutputOptions> = {}
 ): Plugin & { api: ConsoleOutputAPI } {
   let options: ConsoleOutputOptions = { ...DEFAULT_OPTIONS, ...userOptions }
-  let kernel: Kernel | null = null
   let paused = false
 
   const api: ConsoleOutputAPI = {
@@ -174,12 +173,11 @@ export function consoleOutput(
     version: '1.0.0',
     type: 'core',
 
-    install(k: Kernel): void {
-      kernel = k
+    install(_k: Kernel): void {
+      // No kernel access needed
     },
 
     uninstall(): void {
-      kernel = null
     },
 
     api: api as unknown as Record<string, unknown>,

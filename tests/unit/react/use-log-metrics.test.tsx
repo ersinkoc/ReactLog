@@ -7,10 +7,10 @@ import { useLogMetrics, useAllMetrics } from '../../../src/react/hooks/use-log-m
 import type { Kernel } from '../../../src/types'
 
 describe('useLogMetrics', () => {
-  let capturedKernel: Kernel | null = null
+  let _capturedKernel: Kernel | null = null
 
   beforeEach(() => {
-    capturedKernel = null
+    _capturedKernel = null
     vi.useFakeTimers()
   })
 
@@ -36,24 +36,9 @@ describe('useLogMetrics', () => {
     )
   }
 
-  function AllMetricsDisplay() {
-    const allMetrics = useAllMetrics()
-
-    return (
-      <div data-testid="all-metrics">
-        <span data-testid="total-components">{allMetrics.length}</span>
-        {allMetrics.map((m, i) => (
-          <div key={i} data-testid={`metric-${i}`}>
-            {m.componentName}: {m.renderCount} renders
-          </div>
-        ))}
-      </div>
-    )
-  }
-
   it('should return null when no logs exist for component', () => {
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider onReady={(k) => { _capturedKernel = k }}>
         <MetricsDisplay componentName="NonExistent" />
       </ReactLogProvider>
     )
@@ -63,7 +48,7 @@ describe('useLogMetrics', () => {
 
   it('should return metrics for tracked component', async () => {
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider onReady={(k) => { _capturedKernel = k }}>
         <TrackedComponent name="TestComp" />
         <MetricsDisplay componentName="TestComp" />
       </ReactLogProvider>
@@ -91,7 +76,7 @@ describe('useLogMetrics', () => {
     }
 
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider onReady={(k) => { _capturedKernel = k }}>
         <ReRenderComponent />
         <MetricsDisplay componentName="ReRenderComp" />
       </ReactLogProvider>
@@ -128,10 +113,10 @@ describe('useLogMetrics', () => {
 })
 
 describe('useAllMetrics', () => {
-  let capturedKernel: Kernel | null = null
+  let _capturedKernel: Kernel | null = null
 
   beforeEach(() => {
-    capturedKernel = null
+    _capturedKernel = null
     vi.useFakeTimers()
   })
 
@@ -161,7 +146,7 @@ describe('useAllMetrics', () => {
 
   it('should return empty array when no components tracked', () => {
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider onReady={(k) => { _capturedKernel = k }}>
         <AllMetricsDisplay />
       </ReactLogProvider>
     )
@@ -171,7 +156,7 @@ describe('useAllMetrics', () => {
 
   it('should return metrics for all tracked components', async () => {
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider onReady={(k) => { _capturedKernel = k }}>
         <TrackedComponent name="CompA" />
         <TrackedComponent name="CompB" />
         <TrackedComponent name="CompC" />
@@ -214,7 +199,7 @@ describe('useAllMetrics', () => {
     }
 
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider onReady={(k) => { _capturedKernel = k }}>
         <DynamicComponent />
       </ReactLogProvider>
     )
@@ -260,7 +245,7 @@ describe('useAllMetrics', () => {
     }
 
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider onReady={(k) => { _capturedKernel = k }}>
         <UpdatingComponent showMetrics={true} />
       </ReactLogProvider>
     )

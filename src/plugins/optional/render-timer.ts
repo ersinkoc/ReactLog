@@ -8,6 +8,7 @@ import type {
   RenderTimeStats,
   RenderTimeRecord,
 } from '../../types'
+import { setBounded, MAX_TRACKED_COMPONENTS } from '../../utils'
 
 /**
  * Component render time data
@@ -15,8 +16,6 @@ import type {
 interface ComponentRenderData {
   componentId: string
   componentName: string
-  renderTimes: number[]
-  lastRenderStart: number
   stats: RenderTimeStats
 }
 
@@ -29,8 +28,23 @@ const DEFAULT_OPTIONS: RenderTimerOptions = {
 }
 
 /**
+ * Maximum number of render records kept for getSlowestRenders()
+ */
+const MAX_RENDER_RECORDS = 1000
+
+function emptyStats(): RenderTimeStats {
+  return { count: 0, total: 0, average: 0, min: 0, max: 0, last: 0 }
+}
+
+/**
  * Creates the render-timer plugin
- * Measures render duration
+ * Measures render duration.
+ *
+ * Durations come from the `renderDuration` field that `useLog` attaches to
+ * mount and update events (time from the component's render start to commit).
+ * For mount events without that field the time from the event timestamp to
+ * the hook call is used; update events without it are not timed, because the
+ * gap between two updates is idle time, not render time.
  */
 export function renderTimer(
   userOptions: Partial<RenderTimerOptions> = {}
@@ -39,35 +53,13 @@ export function renderTimer(
   const components = new Map<string, ComponentRenderData>()
   const allRenders: RenderTimeRecord[] = []
 
-  function updateStats(data: ComponentRenderData): void {
-    const times = data.renderTimes
-    /* c8 ignore start - defensive code: times always has at least one entry when called */
-    if (times.length === 0) {
-      data.stats = {
-        count: 0,
-        total: 0,
-        average: 0,
-        min: 0,
-        max: 0,
-        last: 0,
-      }
-      return
+  function getData(componentId: string, componentName: string): ComponentRenderData {
+    let data = components.get(componentId)
+    if (!data) {
+      data = { componentId, componentName, stats: emptyStats() }
+      setBounded(components, componentId, data, MAX_TRACKED_COMPONENTS)
     }
-    /* c8 ignore stop */
-
-    const total = times.reduce((sum, t) => sum + t, 0)
-    const min = Math.min(...times)
-    const max = Math.max(...times)
-    const last = times[times.length - 1] ?? 0
-
-    data.stats = {
-      count: times.length,
-      total,
-      average: total / times.length,
-      min,
-      max,
-      last,
-    }
+    return data
   }
 
   function recordRender(
@@ -76,41 +68,21 @@ export function renderTimer(
     duration: number,
     timestamp: number
   ): void {
-    let data = components.get(componentId)
-    /* c8 ignore start - defensive code: onMount always initializes data before recordRender is called */
-    if (!data) {
-      data = {
-        componentId,
-        componentName,
-        renderTimes: [],
-        lastRenderStart: 0,
-        stats: {
-          count: 0,
-          total: 0,
-          average: 0,
-          min: 0,
-          max: 0,
-          last: 0,
-        },
-      }
-      components.set(componentId, data)
-    }
-    /* c8 ignore stop */
+    const data = getData(componentId, componentName)
 
-    data.renderTimes.push(duration)
-    updateStats(data)
+    // Running statistics: O(1) per render, no unbounded sample array
+    const stats = data.stats
+    stats.min = stats.count === 0 ? duration : Math.min(stats.min, duration)
+    stats.max = stats.count === 0 ? duration : Math.max(stats.max, duration)
+    stats.count++
+    stats.total += duration
+    stats.average = stats.total / stats.count
+    stats.last = duration
 
     // Keep global record
-    allRenders.push({
-      componentId,
-      componentName,
-      duration,
-      timestamp,
-    })
-
-    // Trim global renders to prevent memory issues
-    if (allRenders.length > 1000) {
-      allRenders.splice(0, 100)
+    allRenders.push({ componentId, componentName, duration, timestamp })
+    if (allRenders.length > MAX_RENDER_RECORDS) {
+      allRenders.splice(0, allRenders.length - MAX_RENDER_RECORDS)
     }
 
     // Log warning if render is slow
@@ -125,19 +97,14 @@ export function renderTimer(
     }
   }
 
+  function isValidDuration(value: unknown): value is number {
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0
+  }
+
   const api: RenderTimerAPI = {
     getRenderTime(componentId: string): RenderTimeStats {
       const data = components.get(componentId)
-      return (
-        data?.stats ?? {
-          count: 0,
-          total: 0,
-          average: 0,
-          min: 0,
-          max: 0,
-          last: 0,
-        }
-      )
+      return data ? { ...data.stats } : emptyStats()
     },
 
     getSlowestRenders(limit: number = 10): RenderTimeRecord[] {
@@ -169,42 +136,21 @@ export function renderTimer(
 
     hooks: {
       onMount(event: MountEvent): void {
-        // Record render start time
-        const data: ComponentRenderData = {
-          componentId: event.componentId,
-          componentName: event.componentName,
-          renderTimes: [],
-          lastRenderStart: event.timestamp,
-          stats: {
-            count: 0,
-            total: 0,
-            average: 0,
-            min: 0,
-            max: 0,
-            last: 0,
-          },
-        }
-        components.set(event.componentId, data)
+        // A (re)mount starts fresh statistics for this component instance
+        components.delete(event.componentId)
+        getData(event.componentId, event.componentName)
 
-        // Calculate initial render time (approximate)
-        const duration = Date.now() - event.timestamp
+        const duration = isValidDuration(event.renderDuration)
+          ? event.renderDuration
+          : Date.now() - event.timestamp
         if (duration > 0) {
           recordRender(event.componentId, event.componentName, duration, event.timestamp)
         }
       },
 
       onUpdate(event: UpdateEvent): void {
-        const data = components.get(event.componentId)
-        if (data) {
-          // Calculate render time from last render start
-          const duration = Date.now() - (data.lastRenderStart || event.timestamp)
-          data.lastRenderStart = event.timestamp
-
-          if (duration > 0 && duration < 10000) {
-            // Sanity check
-            recordRender(event.componentId, event.componentName, duration, event.timestamp)
-          }
-        }
+        if (!isValidDuration(event.renderDuration)) return
+        recordRender(event.componentId, event.componentName, event.renderDuration, event.timestamp)
       },
     },
 
