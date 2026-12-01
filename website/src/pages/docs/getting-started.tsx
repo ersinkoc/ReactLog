@@ -146,15 +146,18 @@ export function GettingStartedPage() {
       <div className="code-block p-4 font-mono text-sm leading-relaxed mb-4">
         <div><span className="console-mount">⬆️ MOUNT</span> Counter | 1 props <span className="console-time">12:34:56.789</span></div>
         <div><span className="console-state">📊 STATE</span> Counter [0] <span className="text-gray-500">undefined</span> → <span className="text-white">0</span> <span className="console-time">12:34:56.795</span></div>
-        <div><span className="console-update">🔃 UPDATE</span> Counter <span className="text-gray-500">(props, render #2)</span> <span className="console-time">12:34:57.123</span></div>
+        <div><span className="console-update">🔃 UPDATE</span> Counter <span className="text-gray-500">(state, render #2)</span> <span className="console-time">12:34:57.123</span></div>
         <div><span className="console-state">📊 STATE</span> Counter [0] <span className="text-gray-500">0</span> → <span className="text-white">1</span> <span className="console-time">12:34:57.124</span></div>
       </div>
 
       <p className="text-muted-foreground mb-8">
         The first <code className="bg-muted px-1.5 py-0.5 rounded">trackState</code> call
         reports the transition from <code className="bg-muted px-1.5 py-0.5 rounded">undefined</code>.
-        The reason printed in UPDATE lines is currently always{" "}
-        <code className="bg-muted px-1.5 py-0.5 rounded">props</code>, whatever caused the re-render.
+        The UPDATE line says why the component re-rendered:{" "}
+        <code className="bg-muted px-1.5 py-0.5 rounded">state</code> when{" "}
+        <code className="bg-muted px-1.5 py-0.5 rounded">trackState</code> reports a change for that render,{" "}
+        <code className="bg-muted px-1.5 py-0.5 rounded">props</code> when a tracked prop changed, otherwise{" "}
+        <code className="bg-muted px-1.5 py-0.5 rounded">parent</code>.
       </p>
 
       <h2 className="text-2xl font-semibold mt-8 mb-4">Provider Options</h2>

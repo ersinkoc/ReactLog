@@ -110,12 +110,15 @@ export function Counter() {
             <div className="bg-zinc-900 text-zinc-100 p-4 rounded-lg font-mono text-sm">
               <div><span className="text-green-400">⬆️ MOUNT</span> Counter</div>
               <div><span className="text-purple-400">📊 STATE</span> Counter [0] undefined → 0</div>
-              <div><span className="text-blue-400">🔃 UPDATE</span> Counter (props, render #2)</div>
+              <div><span className="text-blue-400">🔃 UPDATE</span> Counter (state, render #2)</div>
               <div><span className="text-purple-400">📊 STATE</span> Counter [0] 0 → 1</div>
             </div>
             <p className="text-sm text-muted-foreground">
-              The reason in UPDATE lines is currently always <code className="bg-muted px-1 rounded">props</code>,
-              whatever caused the re-render.
+              The reason in UPDATE lines is <code className="bg-muted px-1 rounded">state</code> when{" "}
+              <code className="bg-muted px-1 rounded">trackState</code> reports a change for that render,{" "}
+              <code className="bg-muted px-1 rounded">props</code> when a value passed in{" "}
+              <code className="bg-muted px-1 rounded">props</code> changed, and{" "}
+              <code className="bg-muted px-1 rounded">parent</code> when nothing ReactLog tracks changed.
             </p>
           </CardContent>
         </Card>

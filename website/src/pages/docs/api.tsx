@@ -141,6 +141,11 @@ export function Root() {
               </thead>
               <tbody>
                 <tr className="border-t">
+                  <td className="p-3"><code className="text-sm bg-muted px-1 rounded">name</code></td>
+                  <td className="p-3"><code className="text-sm bg-muted px-1 rounded">string</code></td>
+                  <td className="p-3">Name shown in the logs instead of the first argument.</td>
+                </tr>
+                <tr className="border-t">
                   <td className="p-3"><code className="text-sm bg-muted px-1 rounded">props</code></td>
                   <td className="p-3"><code className="text-sm bg-muted px-1 rounded">Record&lt;string, unknown&gt;</code></td>
                   <td className="p-3">Included in the mount event; changes between commits are emitted as <code className="text-sm bg-muted px-1 rounded">props-change</code>.</td>
@@ -170,8 +175,13 @@ export function Root() {
           <code className="bg-muted px-1 rounded">state-change</code> event when the value differs (by{" "}
           <code className="bg-muted px-1 rounded">!==</code>) from the last value reported for that index.{" "}
           <code className="bg-muted px-1 rounded">trackProps(props)</code> diffs against the last recorded props.
-          Changes whose values are deeply equal are not reported. Update events currently always carry the
-          reason <code className="bg-muted px-1 rounded">'props'</code>.
+          Changes whose values are deeply equal are not reported. Update events carry the reason{" "}
+          <code className="bg-muted px-1 rounded">'props'</code> when a value in <code className="bg-muted px-1 rounded">props</code>{" "}
+          changed, <code className="bg-muted px-1 rounded">'state'</code> when <code className="bg-muted px-1 rounded">trackState</code>{" "}
+          reported a change for that render (from an event handler before it, or from an effect of that render), and
+          otherwise <code className="bg-muted px-1 rounded">'parent'</code> (the parent re-rendered, or state or context
+          you do not track changed). When the reason depends on the component's own effects, the update event is
+          emitted once they have run, still before the state change it reports.
         </p>
 
         <CodeBlock
@@ -306,6 +316,8 @@ export function Checkout({ total }: { total: number }) {
           closes that panel instead. Props: <code className="bg-muted px-1 rounded">position</code>,{" "}
           <code className="bg-muted px-1 rounded">shortcut</code>, <code className="bg-muted px-1 rounded">draggable</code>,{" "}
           <code className="bg-muted px-1 rounded">resizable</code>, <code className="bg-muted px-1 rounded">defaultCollapsed</code>.
+          Drag the header to move the panel (<code className="bg-muted px-1 rounded">draggable</code>, default true) and the
+          bottom-right corner to resize it (<code className="bg-muted px-1 rounded">resizable</code>, default true).
         </p>
       </section>
 

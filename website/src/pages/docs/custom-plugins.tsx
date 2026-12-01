@@ -356,7 +356,7 @@ console.log('render-counter: ok')`}
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "peerDependencies": {
-    "@oxog/reactlog": "^1.1.0"
+    "@oxog/reactlog": "^1.1.1"
   },
   "keywords": ["reactlog", "reactlog-plugin", "react", "debugging"]
 }`}

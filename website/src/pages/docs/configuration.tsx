@@ -122,8 +122,8 @@ export function Root() {
             <CardContent className="space-y-2 text-muted-foreground">
               <p>
                 Called once per provider while it is enabled, after the optional plugins are installed. An inline
-                function is fine: it is not called again on re-render. It runs after the children's first effects,
-                so their mount events have already been logged by then.
+                function is fine: it is not called again on re-render. It runs before the children's first effects,
+                so plugin settings made here (for example console-output filters) apply to their mount events.
               </p>
             </CardContent>
           </Card>

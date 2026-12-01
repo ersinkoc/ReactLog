@@ -162,7 +162,7 @@ export function HomePage() {
               </div>
               <div className="mt-1">
                 <span className="console-update">🔃 UPDATE</span> Counter{" "}
-                <span className="text-gray-400">(props, render #2)</span>{" "}
+                <span className="text-gray-400">(state, render #2)</span>{" "}
                 <span className="console-time">12:34:57.123</span>
               </div>
               <div>
@@ -173,7 +173,7 @@ export function HomePage() {
               </div>
               <div className="mt-1">
                 <span className="console-update">🔃 UPDATE</span> Counter{" "}
-                <span className="text-gray-400">(props, render #3)</span>{" "}
+                <span className="text-gray-400">(state, render #3)</span>{" "}
                 <span className="console-time">12:34:58.456</span>
               </div>
               <div>

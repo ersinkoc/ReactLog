@@ -93,7 +93,7 @@ export function PlaygroundPage() {
     const prev = count
     setCount(count + delta)
     setRenderCount(renderCount + 1)
-    addLog("update", `🔃 UPDATE Counter (props, render #${renderCount + 1})`)
+    addLog("update", `🔃 UPDATE Counter (state, render #${renderCount + 1})`)
     if (consoleOptions.showState) {
       addLog("state", `📊 STATE Counter [0] ${prev} → ${prev + delta}`)
     }

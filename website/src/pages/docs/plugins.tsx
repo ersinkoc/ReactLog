@@ -73,32 +73,25 @@ export function describeComponent(componentId: string): string {
             mount lines when false), <code className="bg-muted px-1 rounded">showState</code>,{" "}
             <code className="bg-muted px-1 rounded">showEffects</code> and <code className="bg-muted px-1 rounded">filter</code>. The API also
             has <code className="bg-muted px-1 rounded">pause()</code>, <code className="bg-muted px-1 rounded">resume()</code> and{" "}
-            <code className="bg-muted px-1 rounded">isPaused()</code>. Configure it from a component inside the provider: the
-            provider's <code className="bg-muted px-1 rounded">onReady</code> runs after the children's first effects, so
-            their mount events would already be printed.
+            <code className="bg-muted px-1 rounded">isPaused()</code>. Configure it in the provider's{" "}
+            <code className="bg-muted px-1 rounded">onReady</code>: it runs before the children's first effects, so the
+            settings apply to the first mount events too.
           </p>
           <CodeBlock
-            code={`import { useLayoutEffect } from 'react'
-import { ReactLogProvider, useLogContext } from '@oxog/reactlog'
-import type { ConsoleOutputAPI, Plugin } from '@oxog/reactlog'
+            code={`import { ReactLogProvider } from '@oxog/reactlog'
+import type { ConsoleOutputAPI, KernelInterface, Plugin } from '@oxog/reactlog'
 
-// A layout effect runs before the first mount events are logged
-function ConsoleSettings() {
-  const kernel = useLogContext()
-  useLayoutEffect(() => {
-    kernel.getPlugin<Plugin & { api: ConsoleOutputAPI }>('console-output')?.api.configure({
-      collapsed: false,
-      timestamp: false,
-      filter: { componentName: /^(Cart|Checkout)/ },
-    })
-  }, [kernel])
-  return null
+function configureConsole(kernel: KernelInterface) {
+  kernel.getPlugin<Plugin & { api: ConsoleOutputAPI }>('console-output')?.api.configure({
+    collapsed: false,
+    timestamp: false,
+    filter: { componentName: /^(Cart|Checkout)/ },
+  })
 }
 
 export function Root() {
   return (
-    <ReactLogProvider>
-      <ConsoleSettings />
+    <ReactLogProvider onReady={configureConsole}>
       <YourApp />
     </ReactLogProvider>
   )
@@ -265,7 +258,7 @@ export function ThemedButton() {
         />
 
         <div className="bg-zinc-900 text-zinc-100 p-4 rounded-lg font-mono text-sm">
-          <div><span className="text-blue-400">🔃 UPDATE</span> ThemedButton (props, render #2)</div>
+          <div><span className="text-blue-400">🔃 UPDATE</span> ThemedButton (parent, render #2)</div>
           <div><span className="text-lime-400">🌐 CONTEXT</span> ThemedButton Theme: "light" → "dark"</div>
         </div>
       </section>
@@ -322,10 +315,8 @@ export class LoggedErrorBoundary extends Component<{ children: ReactNode }, { fa
         </p>
 
         <p className="text-muted-foreground">
-          Optional plugins are installed in the provider's layout effect, which React runs after the children's{" "}
-          <code className="bg-muted px-1 rounded">componentDidCatch</code> in the first commit. An error caught while the
-          app first mounts is therefore printed by the console output but not recorded by errorTracker; errors after
-          that are recorded.
+          Optional plugins are installed before the children commit, so errors caught while the app first mounts
+          are recorded too.
         </p>
       </section>
 
@@ -353,6 +344,8 @@ const plugins = [
     defaultWidth: 400,
     defaultHeight: 300,
     defaultCollapsed: false,
+    draggable: true, // drag the header to move the panel (default)
+    resizable: true, // drag the bottom-right corner to resize it (default)
     maxLogs: 500, // rows kept in the panel
   }),
 ]
@@ -370,9 +363,8 @@ export function Root() {
         <p className="text-muted-foreground">
           API: <code className="bg-muted px-1 rounded">open</code>, <code className="bg-muted px-1 rounded">close</code>,{" "}
           <code className="bg-muted px-1 rounded">toggle</code>, <code className="bg-muted px-1 rounded">isOpen</code>,{" "}
-          <code className="bg-muted px-1 rounded">setPosition</code>, <code className="bg-muted px-1 rounded">setTheme</code>. The{" "}
-          <code className="bg-muted px-1 rounded">draggable</code> and <code className="bg-muted px-1 rounded">resizable</code> options are
-          accepted but currently only change the header cursor.
+          <code className="bg-muted px-1 rounded">setPosition</code>, <code className="bg-muted px-1 rounded">setTheme</code>.{" "}
+          <code className="bg-muted px-1 rounded">setPosition</code> also moves a dragged panel back to the chosen corner.
         </p>
       </section>
 
@@ -385,7 +377,13 @@ export function Root() {
         <p className="text-muted-foreground">
           Downloads the log store as a file in the browser. JSON exports contain metadata, the entries and a
           summary by component, event type and level; CSV has one row per entry. Circular and{" "}
-          <code className="bg-muted px-1 rounded">BigInt</code> values in props are serialized safely.
+          <code className="bg-muted px-1 rounded">BigInt</code> values in props are serialized safely.{" "}
+          <code className="bg-muted px-1 rounded">export()</code> downloads in the configured{" "}
+          <code className="bg-muted px-1 rounded">format</code> (<code className="bg-muted px-1 rounded">'json'</code> by default or{" "}
+          <code className="bg-muted px-1 rounded">'csv'</code>); <code className="bg-muted px-1 rounded">exportJSON()</code> and{" "}
+          <code className="bg-muted px-1 rounded">exportCSV()</code> pick the format themselves.{" "}
+          <code className="bg-muted px-1 rounded">includeMetadata: false</code> leaves the metadata block out of JSON exports and{" "}
+          <code className="bg-muted px-1 rounded">prettyPrint</code> (default true) indents them.
         </p>
 
         <CodeBlock
@@ -394,13 +392,13 @@ import type { FileExporterAPI } from '@oxog/reactlog'
 import { fileExporter } from '@oxog/reactlog/plugins'
 
 // Pass to <ReactLogProvider plugins={plugins}>
-export const plugins = [fileExporter({ prettyPrint: true })]
+export const plugins = [fileExporter({ format: 'csv', includeMetadata: false })]
 
 export function DownloadLogsButton() {
   const download = () => {
     const exporter = getPluginAPI<FileExporterAPI>('file-exporter')
-    exporter?.exportJSON('reactlog-session.json')
-    exporter?.exportCSV('reactlog-session.csv')
+    exporter?.export('reactlog-session.csv') // format: 'csv'
+    exporter?.exportJSON('reactlog-session.json') // without the metadata block
   }
   return <button onClick={download}>Download logs</button>
 }`}
