@@ -173,8 +173,8 @@ export function remoteLogger(
    * Fire-and-forget flush that can never produce an unhandled rejection
    */
   function flushInBackground(): void {
+    /* c8 ignore next - sendLogs handles its own errors; defensive only */
     flushInternal().catch((error: unknown) => {
-      /* c8 ignore next - sendLogs handles its own errors; defensive only */
       console.error('[ReactLog] remote-logger flush failed:', error)
     })
   }

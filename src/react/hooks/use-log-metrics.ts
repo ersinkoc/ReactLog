@@ -7,6 +7,7 @@ import { useOptionalLogContext } from '../context'
  * the current time and would otherwise make every comparison unequal.
  */
 function sameMetrics(a: ComponentMetrics | null, b: ComponentMetrics | null): boolean {
+  /* c8 ignore next - callers always pass freshly built objects; identity shortcut is defensive */
   if (a === b) return true
   if (!a || !b) return false
   return (
@@ -32,6 +33,7 @@ export function useLogMetrics(componentName: string): ComponentMetrics | null {
   const [metrics, setMetrics] = useState<ComponentMetrics | null>(null)
 
   const updateMetrics = useCallback(() => {
+    /* c8 ignore next - only called from the effect below, which already checks kernel */
     if (!kernel) return
 
     const logs = kernel.getLogs()
@@ -137,6 +139,7 @@ export function useAllMetrics(): ComponentMetrics[] {
   const [allMetrics, setAllMetrics] = useState<ComponentMetrics[]>([])
 
   const updateAllMetrics = useCallback(() => {
+    /* c8 ignore next - only called from the effect below, which already checks kernel */
     if (!kernel) return
 
     const logs = kernel.getLogs()

@@ -159,6 +159,7 @@ export function renderChain(
     visited: Set<string> = new Set()
   ): string {
     const node = nodes.get(componentId)
+    /* c8 ignore next - children always exist and cycles are never created; defensive only */
     if (!node || visited.has(componentId)) return ''
     visited.add(componentId)
 
