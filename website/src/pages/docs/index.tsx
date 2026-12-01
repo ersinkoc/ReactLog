@@ -3,7 +3,8 @@ import { Card, CardContent } from "@/components/ui/card"
 import { CodeBlock } from "@/components/code-block"
 import { Feather, Puzzle, FileCode, TreeDeciduous, Rocket, Code, BookOpen } from "lucide-react"
 
-const quickStartCode = `import { ReactLogProvider, useLog } from '@oxog/reactlog'
+const quickStartCode = `import { useEffect, useState } from 'react'
+import { ReactLogProvider, useLog } from '@oxog/reactlog'
 
 // Wrap your app
 function App() {
@@ -16,15 +17,13 @@ function App() {
 
 // Use in any component
 function Counter() {
+  const { trackState } = useLog('Counter')
   const [count, setCount] = useState(0)
 
-  useLog('Counter', {
-    props: {},
-    state: { count },
-  })
+  useEffect(() => trackState(0, count), [trackState, count])
 
   return (
-    <button onClick={() => setCount(c => c + 1)}>
+    <button onClick={() => setCount((c) => c + 1)}>
       {count}
     </button>
   )
@@ -36,42 +35,43 @@ export function DocsIndexPage() {
       <h1 className="text-4xl font-bold mb-4">ReactLog Documentation</h1>
 
       <p className="text-lg text-muted-foreground mb-8">
-        Welcome to ReactLog! A powerful, zero-dependency React lifecycle
-        debugger with a micro-kernel plugin architecture. ReactLog helps you
-        understand exactly what's happening inside your React components.
+        ReactLog is a zero-dependency React lifecycle debugger with a
+        micro-kernel plugin architecture. It logs what happens inside the
+        components you instrument and keeps the events in memory for plugins
+        and your own code.
       </p>
 
       <h2 className="text-2xl font-semibold mt-8 mb-4">What is ReactLog?</h2>
 
       <p className="text-muted-foreground mb-4">
-        ReactLog is a development tool that provides deep insights into your
-        React application's behavior. It tracks:
+        ReactLog is a development tool. For every component that calls{" "}
+        <code className="bg-muted px-1.5 py-0.5 rounded">useLog</code> (or is
+        wrapped with <code className="bg-muted px-1.5 py-0.5 rounded">withLog</code> /{" "}
+        <code className="bg-muted px-1.5 py-0.5 rounded">&lt;Log&gt;</code>) it records:
       </p>
 
       <ul className="list-disc pl-6 space-y-2 text-muted-foreground mb-8">
         <li>
           <strong className="text-foreground">Component Lifecycle</strong> -
-          Mount, update, and unmount events
+          Mount, every committed re-render (update) and unmount, automatically
         </li>
         <li>
-          <strong className="text-foreground">Props Changes</strong> - Deep diff
-          detection with before/after values
+          <strong className="text-foreground">Props Changes</strong> - The
+          props you pass to useLog, diffed on every commit with before/after values
         </li>
         <li>
-          <strong className="text-foreground">State Transitions</strong> - Track
-          useState changes with hook identification
+          <strong className="text-foreground">State Transitions</strong> -
+          Values you report with trackState(hookIndex, value)
         </li>
         <li>
-          <strong className="text-foreground">Effect Lifecycle</strong> - Monitor
-          useEffect runs and cleanups
-        </li>
-        <li>
-          <strong className="text-foreground">Context Changes</strong> - Track
-          context value updates
+          <strong className="text-foreground">Effects and Context</strong> -
+          effect-run, effect-cleanup and context-change events that you emit
+          through the kernel (they are not intercepted automatically)
         </li>
         <li>
           <strong className="text-foreground">Render Performance</strong> -
-          Measure render times and detect slow components
+          Render-to-commit durations, summarized by the optional render-timer
+          plugin
         </li>
       </ul>
 

@@ -18,10 +18,8 @@ import { ReactLogProvider } from '@oxog/reactlog'
 function App() {
   return (
     <ReactLogProvider
-      options={{
-        enabled: process.env.NODE_ENV === 'development',
-        logLevel: 'debug',
-      }}
+      enabled={process.env.NODE_ENV !== 'production'}
+      options={{ logLevel: 'debug', maxLogs: 1000 }}
     >
       <YourApp />
     </ReactLogProvider>
@@ -30,23 +28,21 @@ function App() {
 
 export default App`
 
-const useLogCode = `import { useState } from 'react'
+const useLogCode = `import { useEffect, useState } from 'react'
 import { useLog } from '@oxog/reactlog'
 
-function Counter({ initialValue = 0 }) {
+function Counter({ initialValue = 0 }: { initialValue?: number }) {
+  // Props passed here are part of the mount event and diffed on every commit
+  const { trackState } = useLog('Counter', { props: { initialValue } })
   const [count, setCount] = useState(initialValue)
 
-  // Add debugging for this component
-  useLog('Counter', {
-    props: { initialValue },
-    state: { count },
-    trackEffects: true,
-  })
+  // State is not intercepted: report it after each commit
+  useEffect(() => trackState(0, count), [trackState, count])
 
   return (
     <div>
       <p>Count: {count}</p>
-      <button onClick={() => setCount(c => c + 1)}>
+      <button onClick={() => setCount((c) => c + 1)}>
         Increment
       </button>
     </div>
@@ -64,7 +60,7 @@ function App() {
   return (
     <ReactLogProvider
       plugins={[
-        renderTimer({ threshold: 16 }),
+        renderTimer({ warnThreshold: 16 }),
         contextTracker(),
         errorTracker(),
       ]}
@@ -80,8 +76,8 @@ export function GettingStartedPage() {
       <h1 className="text-4xl font-bold mb-4">Getting Started</h1>
 
       <p className="text-lg text-muted-foreground mb-8">
-        This guide will help you install ReactLog and get it running in your
-        React project in just a few minutes.
+        This guide shows how to install ReactLog, add the provider and log
+        your first component.
       </p>
 
       <h2 className="text-2xl font-semibold mt-8 mb-4">Prerequisites</h2>
@@ -89,8 +85,8 @@ export function GettingStartedPage() {
       <p className="text-muted-foreground mb-4">ReactLog requires:</p>
 
       <ul className="list-disc pl-6 space-y-2 text-muted-foreground mb-8">
-        <li>React 17.0.0 or higher</li>
-        <li>Node.js 18 or higher (for development)</li>
+        <li>React 17.0.0 or higher (peer dependency; react-dom is not imported by the package)</li>
+        <li>Node.js 18 or higher when running it outside the browser (SSR, tests)</li>
       </ul>
 
       <h2 className="text-2xl font-semibold mt-8 mb-4">Installation</h2>
@@ -122,7 +118,10 @@ export function GettingStartedPage() {
 
       <p className="text-muted-foreground mb-4">
         Wrap your application with <code className="bg-muted px-1.5 py-0.5 rounded">ReactLogProvider</code>.
-        This provides the logging context to all components.
+        It creates the kernel, installs the five core plugins and provides the
+        kernel to all components. Logging is on by default in the browser and
+        is not stripped from production builds, so set{" "}
+        <code className="bg-muted px-1.5 py-0.5 rounded">enabled</code> yourself.
       </p>
 
       <CodeBlock code={setupCode} language="tsx" className="mb-6" />
@@ -139,17 +138,26 @@ export function GettingStartedPage() {
       <h3 className="text-xl font-semibold mt-6 mb-3">Step 3: Check Your Console</h3>
 
       <p className="text-muted-foreground mb-4">
-        Open your browser's developer console. You'll see beautifully formatted logs:
+        Open your browser's developer console. After mounting the counter and
+        clicking the button once you'll see (props diffs are printed as
+        collapsed groups):
       </p>
 
-      <div className="code-block p-4 font-mono text-sm leading-relaxed mb-8">
-        <div><span className="console-mount">▶ MOUNT</span> Counter <span className="console-time">12:34:56.789</span></div>
-        <div className="ml-4"><span className="console-props">├─ Props:</span> {"{"} initialValue: 0 {"}"}</div>
-        <div className="mt-1"><span className="console-state">▶ STATE</span> Counter [0] <span className="text-gray-500">0</span> → <span className="text-white">1</span></div>
-        <div><span className="console-update">▶ UPDATE</span> Counter <span className="text-gray-500">(state-change, render #2)</span></div>
+      <div className="code-block p-4 font-mono text-sm leading-relaxed mb-4">
+        <div><span className="console-mount">⬆️ MOUNT</span> Counter | 1 props <span className="console-time">12:34:56.789</span></div>
+        <div><span className="console-state">📊 STATE</span> Counter [0] <span className="text-gray-500">undefined</span> → <span className="text-white">0</span> <span className="console-time">12:34:56.795</span></div>
+        <div><span className="console-update">🔃 UPDATE</span> Counter <span className="text-gray-500">(props, render #2)</span> <span className="console-time">12:34:57.123</span></div>
+        <div><span className="console-state">📊 STATE</span> Counter [0] <span className="text-gray-500">0</span> → <span className="text-white">1</span> <span className="console-time">12:34:57.124</span></div>
       </div>
 
-      <h2 className="text-2xl font-semibold mt-8 mb-4">Configuration Options</h2>
+      <p className="text-muted-foreground mb-8">
+        The first <code className="bg-muted px-1.5 py-0.5 rounded">trackState</code> call
+        reports the transition from <code className="bg-muted px-1.5 py-0.5 rounded">undefined</code>.
+        The reason printed in UPDATE lines is currently always{" "}
+        <code className="bg-muted px-1.5 py-0.5 rounded">props</code>, whatever caused the re-render.
+      </p>
+
+      <h2 className="text-2xl font-semibold mt-8 mb-4">Provider Options</h2>
 
       <div className="overflow-x-auto mb-8">
         <table className="w-full text-sm border-collapse">
@@ -165,20 +173,32 @@ export function GettingStartedPage() {
             <tr className="border-b border-border">
               <td className="py-3 px-4"><code className="bg-muted px-1.5 py-0.5 rounded text-xs">enabled</code></td>
               <td className="py-3 px-4 text-muted-foreground">boolean</td>
-              <td className="py-3 px-4 text-muted-foreground">true</td>
-              <td className="py-3 px-4 text-muted-foreground">Enable/disable logging</td>
+              <td className="py-3 px-4 text-muted-foreground">true in the browser, false on the server</td>
+              <td className="py-3 px-4 text-muted-foreground">Prop. When false nothing is logged and optional plugins are not installed</td>
             </tr>
             <tr className="border-b border-border">
-              <td className="py-3 px-4"><code className="bg-muted px-1.5 py-0.5 rounded text-xs">logLevel</code></td>
-              <td className="py-3 px-4 text-muted-foreground">string</td>
-              <td className="py-3 px-4 text-muted-foreground">'debug'</td>
+              <td className="py-3 px-4"><code className="bg-muted px-1.5 py-0.5 rounded text-xs">options.logLevel</code></td>
               <td className="py-3 px-4 text-muted-foreground">'debug' | 'info' | 'warn' | 'error'</td>
+              <td className="py-3 px-4 text-muted-foreground">'debug'</td>
+              <td className="py-3 px-4 text-muted-foreground">Minimum level of entries kept in the log store and printed to the console</td>
             </tr>
             <tr className="border-b border-border">
-              <td className="py-3 px-4"><code className="bg-muted px-1.5 py-0.5 rounded text-xs">maxLogs</code></td>
+              <td className="py-3 px-4"><code className="bg-muted px-1.5 py-0.5 rounded text-xs">options.maxLogs</code></td>
               <td className="py-3 px-4 text-muted-foreground">number</td>
               <td className="py-3 px-4 text-muted-foreground">1000</td>
-              <td className="py-3 px-4 text-muted-foreground">Maximum logs to keep in memory</td>
+              <td className="py-3 px-4 text-muted-foreground">Maximum log entries kept in memory (oldest are dropped)</td>
+            </tr>
+            <tr className="border-b border-border">
+              <td className="py-3 px-4"><code className="bg-muted px-1.5 py-0.5 rounded text-xs">plugins</code></td>
+              <td className="py-3 px-4 text-muted-foreground">Plugin[]</td>
+              <td className="py-3 px-4 text-muted-foreground">[]</td>
+              <td className="py-3 px-4 text-muted-foreground">Optional plugins, read once when the provider mounts</td>
+            </tr>
+            <tr className="border-b border-border">
+              <td className="py-3 px-4"><code className="bg-muted px-1.5 py-0.5 rounded text-xs">onReady</code></td>
+              <td className="py-3 px-4 text-muted-foreground">(kernel) =&gt; void</td>
+              <td className="py-3 px-4 text-muted-foreground">-</td>
+              <td className="py-3 px-4 text-muted-foreground">Called once, after optional plugins are installed</td>
             </tr>
           </tbody>
         </table>

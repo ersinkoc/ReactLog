@@ -1,5 +1,5 @@
 import { CodeBlock } from "@/components/code-block"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 
 export function PerformancePage() {
@@ -8,18 +8,18 @@ export function PerformancePage() {
       <div>
         <h1 className="text-3xl font-bold mb-4">Performance Guide</h1>
         <p className="text-lg text-muted-foreground">
-          Best practices for using ReactLog in performance-sensitive applications.
+          How to keep ReactLog's cost low, and how to use it to find slow renders.
         </p>
       </div>
 
-      {/* Zero Overhead in Production */}
+      {/* Production */}
       <section className="space-y-4">
         <div className="flex items-center gap-3">
-          <h2 className="text-2xl font-semibold" id="zero-overhead">Zero Overhead in Production</h2>
+          <h2 className="text-2xl font-semibold" id="production">Turn It Off in Production</h2>
           <Badge className="bg-green-500">Recommended</Badge>
         </div>
         <p className="text-muted-foreground">
-          ReactLog is designed to have zero runtime overhead when disabled. Here's how to ensure no impact in production.
+          ReactLog is enabled by default in the browser and is not stripped from production builds.
         </p>
 
         <Card className="border-green-500/50 bg-green-500/5">
@@ -28,341 +28,226 @@ export function PerformancePage() {
           </CardHeader>
           <CardContent>
             <CodeBlock
-              code={`// Entry point (index.tsx or main.tsx)
-import { configureReactLog } from 'reactlog';
+              code={`import { ReactLogProvider } from '@oxog/reactlog'
 
-configureReactLog({
-  enabled: process.env.NODE_ENV === 'development'
-});`}
+export function Root() {
+  return (
+    <ReactLogProvider enabled={process.env.NODE_ENV !== 'production'}>
+      <YourApp />
+    </ReactLogProvider>
+  )
+}`}
               language="tsx"
             />
             <p className="mt-4 text-sm text-muted-foreground">
-              When disabled, all hooks become no-ops with minimal function call overhead.
+              When disabled, <code className="bg-muted px-1 rounded">kernel.emit</code> returns immediately, nothing is
+              stored or printed, and optional plugins are not installed. Components still run the{" "}
+              <code className="bg-muted px-1 rounded">useLog</code> hooks (a few refs and effects per component), and the
+              package is still in your bundle.
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Tree Shaking</CardTitle>
+            <CardTitle className="text-lg">Leaving It Out of the Bundle</CardTitle>
           </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground mb-4">
-              For complete removal in production, use conditional imports:
-            </p>
-            <CodeBlock
-              code={`// hooks/useDebugLog.ts
-let useReactLog: typeof import('reactlog').useReactLog;
-
-if (process.env.NODE_ENV === 'development') {
-  useReactLog = require('reactlog').useReactLog;
-} else {
-  // No-op in production
-  useReactLog = () => {};
-}
-
-export { useReactLog };`}
-              language="tsx"
-            />
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Build-time Removal (Recommended)</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground mb-4">
-              Use babel-plugin-transform-remove-console or similar for complete removal:
-            </p>
-            <CodeBlock
-              code={`// babel.config.js
-module.exports = {
-  presets: ['@babel/preset-react'],
-  env: {
-    production: {
-      plugins: [
-        ['transform-remove-imports', {
-          test: 'reactlog'
-        }]
-      ]
-    }
-  }
-};`}
-              language="javascript"
-            />
+          <CardContent className="text-muted-foreground">
+            ReactLog has no build-time removal. If it must not ship at all, keep the provider and{" "}
+            <code className="bg-muted px-1 rounded">useLog</code> calls behind a module of your own that your bundler
+            swaps for no-op versions in production builds (for example with an alias), so nothing imports{" "}
+            <code className="bg-muted px-1 rounded">@oxog/reactlog</code> there.
           </CardContent>
         </Card>
       </section>
 
-      {/* Hook Performance */}
+      {/* Memory */}
       <section className="space-y-4">
-        <h2 className="text-2xl font-semibold" id="hooks">Hook Performance</h2>
+        <h2 className="text-2xl font-semibold" id="memory">Memory Is Bounded</h2>
         <p className="text-muted-foreground">
-          Understanding the performance characteristics of ReactLog hooks.
+          ReactLog keeps events in memory, with fixed upper limits:
         </p>
 
         <div className="border rounded-lg overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-muted/50">
               <tr>
-                <th className="text-left p-3 font-medium">Hook</th>
-                <th className="text-left p-3 font-medium">Overhead</th>
-                <th className="text-left p-3 font-medium">Notes</th>
+                <th className="text-left p-3 font-medium">What</th>
+                <th className="text-left p-3 font-medium">Limit</th>
               </tr>
             </thead>
             <tbody>
               <tr className="border-t">
-                <td className="p-3"><code className="bg-muted px-1 rounded">useReactLog</code></td>
-                <td className="p-3"><span className="text-green-500">~0.01ms</span></td>
-                <td className="p-3">Basic lifecycle tracking</td>
+                <td className="p-3">Kernel log store</td>
+                <td className="p-3"><code className="bg-muted px-1 rounded">options.maxLogs</code> entries (default 1000)</td>
               </tr>
               <tr className="border-t">
-                <td className="p-3"><code className="bg-muted px-1 rounded">useRenderCount</code></td>
-                <td className="p-3"><span className="text-green-500">~0.001ms</span></td>
-                <td className="p-3">Simple counter increment</td>
+                <td className="p-3">Tracking plugins (lifecycle, props, state, effects, context, render timer, render chain)</td>
+                <td className="p-3">1000 components, 100 history records per component</td>
               </tr>
               <tr className="border-t">
-                <td className="p-3"><code className="bg-muted px-1 rounded">useWhyDidYouRender</code></td>
-                <td className="p-3"><span className="text-yellow-500">~0.1-0.5ms</span></td>
-                <td className="p-3">Deep comparison of props/state</td>
+                <td className="p-3">Render timer's slowest-render list</td>
+                <td className="p-3">1000 records</td>
               </tr>
               <tr className="border-t">
-                <td className="p-3"><code className="bg-muted px-1 rounded">useRenderTime</code></td>
-                <td className="p-3"><span className="text-green-500">~0.02ms</span></td>
-                <td className="p-3">Uses performance.now()</td>
+                <td className="p-3">Error tracker</td>
+                <td className="p-3"><code className="bg-muted px-1 rounded">maxErrors</code> (default 100)</td>
+              </tr>
+              <tr className="border-t">
+                <td className="p-3">Debug panel (panelUI)</td>
+                <td className="p-3"><code className="bg-muted px-1 rounded">maxLogs</code> rows (default 500)</td>
+              </tr>
+              <tr className="border-t">
+                <td className="p-3">Remote logger pending / failed buffers</td>
+                <td className="p-3"><code className="bg-muted px-1 rounded">maxBufferSize</code> each (default 1000)</td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <Card className="border-yellow-500/50 bg-yellow-500/5">
-          <CardHeader>
-            <CardTitle className="text-lg">Heavy Components</CardTitle>
-          </CardHeader>
-          <CardContent className="text-muted-foreground">
-            For components that render very frequently (e.g., in a virtualized list), consider:
-            <ul className="list-disc list-inside mt-2 space-y-1">
-              <li>Using <code className="bg-muted px-1 rounded">useRenderCount</code> instead of full <code className="bg-muted px-1 rounded">useReactLog</code></li>
-              <li>Conditional logging based on render count</li>
-              <li>Sampling (log every Nth render)</li>
-            </ul>
-          </CardContent>
-        </Card>
+        <p className="text-muted-foreground">
+          Lower <code className="bg-muted px-1 rounded">maxLogs</code> on memory-constrained devices, or clear the store
+          when you no longer need it:
+        </p>
+
+        <CodeBlock
+          code={`import { clearLogs, getKernel } from '@oxog/reactlog'
+
+// Keep fewer entries from now on
+getKernel()?.configure({ maxLogs: 200 })
+
+// Drop everything collected so far, e.g. after a route change
+clearLogs()`}
+          language="typescript"
+        />
+      </section>
+
+      {/* Finding slow renders */}
+      <section className="space-y-4">
+        <h2 className="text-2xl font-semibold" id="slow-renders">Finding Slow Renders</h2>
+        <p className="text-muted-foreground">
+          <code className="bg-muted px-1 rounded">useLog</code> measures each render from the start of the component's
+          render to its commit (including its children) and attaches it as{" "}
+          <code className="bg-muted px-1 rounded">renderDuration</code> to mount and update events. The{" "}
+          <code className="bg-muted px-1 rounded">renderTimer</code> plugin turns these into statistics and warnings.
+          Durations measured in development builds are higher than in production builds.
+        </p>
+
+        <CodeBlock
+          code={`import { useEffect } from 'react'
+import { ReactLogProvider, getPluginAPI, useLog } from '@oxog/reactlog'
+import type { RenderTimerAPI } from '@oxog/reactlog'
+import { renderTimer } from '@oxog/reactlog/plugins'
+
+const plugins = [renderTimer({ warnThreshold: 8, errorThreshold: 32 })]
+
+function HeavyList({ items }: { items: string[] }) {
+  const { componentId } = useLog('HeavyList', { props: { items } })
+
+  useEffect(() => {
+    const stats = getPluginAPI<RenderTimerAPI>('render-timer')?.getRenderTime(componentId)
+    if (stats && stats.count > 0) {
+      console.log(\`HeavyList: last \${stats.last.toFixed(1)} ms, avg \${stats.average.toFixed(1)} ms\`)
+    }
+  })
+
+  return <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul>
+}
+
+export function Root() {
+  return (
+    <ReactLogProvider plugins={plugins}>
+      <HeavyList items={['a', 'b', 'c']} />
+    </ReactLogProvider>
+  )
+}`}
+          language="tsx"
+        />
       </section>
 
       {/* Plugin Performance */}
       <section className="space-y-4">
         <h2 className="text-2xl font-semibold" id="plugins">Plugin Performance</h2>
         <p className="text-muted-foreground">
-          Plugins run synchronously. Here's how to keep them fast.
+          Plugin hooks run synchronously inside <code className="bg-muted px-1 rounded">kernel.emit</code>, which runs in
+          React effects. Defer heavy work and batch network requests.
         </p>
 
         <CodeBlock
-          code={`// ❌ Slow: Synchronous heavy operation
-function slowPlugin(): ReactLogPlugin {
-  return {
-    name: 'slow',
-    onRender(componentName, data) {
-      // This blocks the render!
-      const analysis = deepAnalyze(data); // 50ms
-      sendToServer(analysis); // 100ms network
-    }
-  };
-}
+          code={`import { createPlugin } from '@oxog/reactlog'
+import type { LogEntry } from '@oxog/reactlog'
 
-// ✅ Fast: Deferred processing
-function fastPlugin(): ReactLogPlugin {
-  return {
-    name: 'fast',
-    onRender(componentName, data) {
-      // Queue for later processing
-      requestIdleCallback(() => {
-        const analysis = deepAnalyze(data);
-        sendToServer(analysis);
-      });
-    }
-  };
-}
+// Collects entries and processes them at most once per second
+export function batchedAnalyticsPlugin(send: (entries: LogEntry[]) => void) {
+  let queue: LogEntry[] = []
+  let timer: ReturnType<typeof setTimeout> | null = null
 
-// ✅ Fast: Batched network requests
-function batchedPlugin(): ReactLogPlugin {
-  const queue: LogEntry[] = [];
+  const flush = () => {
+    timer = null
+    const batch = queue
+    queue = []
+    if (batch.length > 0) send(batch)
+  }
 
-  const flush = debounce(() => {
-    if (queue.length > 0) {
-      sendToServer([...queue]);
-      queue.length = 0;
-    }
-  }, 1000);
-
-  return {
-    name: 'batched',
-    onRender(componentName, data) {
-      queue.push({ componentName, data, timestamp: Date.now() });
-      flush();
-    }
-  };
+  return createPlugin({
+    name: 'batched-analytics',
+    version: '1.0.0',
+    hooks: {
+      onLog(entry) {
+        queue.push(entry)
+        timer ??= setTimeout(flush, 1000)
+      },
+    },
+    onUninstall() {
+      if (timer) clearTimeout(timer)
+      flush()
+    },
+  })
 }`}
-          language="tsx"
+          language="typescript"
         />
+
+        <p className="text-muted-foreground">
+          For sending logs to a server, the built-in{" "}
+          <a href="#/docs/plugins" className="text-primary hover:underline">remoteLogger</a> already batches, retries and
+          bounds its buffers.
+        </p>
       </section>
 
       {/* Filtering */}
       <section className="space-y-4">
-        <h2 className="text-2xl font-semibold" id="filtering">Smart Filtering</h2>
+        <h2 className="text-2xl font-semibold" id="filtering">Reducing Noise</h2>
         <p className="text-muted-foreground">
-          Reduce noise and improve performance by filtering logs.
+          Only components that call <code className="bg-muted px-1 rounded">useLog</code> (or are wrapped with{" "}
+          <code className="bg-muted px-1 rounded">withLog</code> / <code className="bg-muted px-1 rounded">&lt;Log&gt;</code>) are logged, so
+          the cheapest filter is not instrumenting high-frequency components. Beyond that:
         </p>
 
         <CodeBlock
-          code={`configureReactLog({
-  // Filter out high-frequency components
-  filter: (componentName) => {
-    const highFrequency = ['VirtualRow', 'AnimatedDiv', 'Cursor'];
-    return !highFrequency.includes(componentName);
-  }
-});
+          code={`import { useLayoutEffect } from 'react'
+import { ReactLogProvider, useLogContext } from '@oxog/reactlog'
+import type { ConsoleOutputAPI, Plugin } from '@oxog/reactlog'
 
-// Or filter by pattern
-configureReactLog({
-  filter: (componentName) => {
-    // Skip provider components
-    if (componentName.endsWith('Provider')) return false;
+// Print only some components; the log store still keeps everything above logLevel
+function ConsoleFilter() {
+  const kernel = useLogContext()
+  useLayoutEffect(() => {
+    kernel.getPlugin<Plugin & { api: ConsoleOutputAPI }>('console-output')?.api.configure({
+      filter: { componentName: /^(?!VirtualRow|Cursor)/ },
+    })
+  }, [kernel])
+  return null
+}
 
-    // Skip internal components
-    if (componentName.startsWith('_')) return false;
-
-    // Skip styled-components
-    if (componentName.startsWith('styled.')) return false;
-
-    return true;
-  }
-});`}
-          language="tsx"
-        />
-      </section>
-
-      {/* Sampling */}
-      <section className="space-y-4">
-        <h2 className="text-2xl font-semibold" id="sampling">Sampling Strategies</h2>
-        <p className="text-muted-foreground">
-          For high-traffic applications, use sampling to reduce overhead.
-        </p>
-
-        <CodeBlock
-          code={`// Random sampling
-configureReactLog({
-  onLog: (entry) => {
-    // Only log 10% of events
-    if (Math.random() > 0.1) return;
-    console.log(entry);
-  }
-});
-
-// Time-based sampling
-let lastLogTime = 0;
-configureReactLog({
-  onLog: (entry) => {
-    const now = Date.now();
-    // Max one log per 100ms per component
-    if (now - lastLogTime < 100) return;
-    lastLogTime = now;
-    console.log(entry);
-  }
-});
-
-// Count-based sampling
-const renderCounts = new Map<string, number>();
-configureReactLog({
-  onLog: (entry) => {
-    if (entry.type !== 'render') return;
-
-    const count = (renderCounts.get(entry.componentName) || 0) + 1;
-    renderCounts.set(entry.componentName, count);
-
-    // Log every 10th render
-    if (count % 10 !== 0) return;
-    console.log(\`\${entry.componentName}: render #\${count}\`);
-  }
-});`}
-          language="tsx"
-        />
-      </section>
-
-      {/* Memory Management */}
-      <section className="space-y-4">
-        <h2 className="text-2xl font-semibold" id="memory">Memory Management</h2>
-        <p className="text-muted-foreground">
-          ReactLog stores log history by default. Here's how to manage memory.
-        </p>
-
-        <CodeBlock
-          code={`// Limit history size
-configureReactLog({
-  maxEntries: 100 // Default is 500
-});
-
-// Disable history entirely
-configureReactLog({
-  maxEntries: 0
-});
-
-// Periodic cleanup
-setInterval(() => {
-  clearLogHistory();
-}, 60000); // Clear every minute
-
-// Clear on route change
-useEffect(() => {
-  return () => {
-    clearLogHistory(location.pathname);
-  };
-}, [location.pathname]);`}
-          language="tsx"
-        />
-      </section>
-
-      {/* Measuring ReactLog Impact */}
-      <section className="space-y-4">
-        <h2 className="text-2xl font-semibold" id="measuring">Measuring ReactLog Impact</h2>
-        <p className="text-muted-foreground">
-          Profile ReactLog's own performance impact.
-        </p>
-
-        <CodeBlock
-          code={`import { configureReactLog, getPerformanceStats } from 'reactlog';
-
-// Enable self-profiling
-configureReactLog({
-  selfProfile: true
-});
-
-// Get performance stats
-const stats = getPerformanceStats();
-console.log('ReactLog overhead:', stats);
-// {
-//   totalTime: 45.23,      // ms spent in ReactLog
-//   avgHookTime: 0.012,    // ms per hook call
-//   avgPluginTime: 0.031,  // ms per plugin callback
-//   logCount: 1523,        // total logs
-//   memoryUsage: 2.4       // MB of stored history
-// }
-
-// Compare with and without ReactLog
-performance.mark('with-reactlog-start');
-// ... your code
-performance.mark('with-reactlog-end');
-
-configureReactLog({ enabled: false });
-
-performance.mark('without-reactlog-start');
-// ... same code
-performance.mark('without-reactlog-end');
-
-// Measure difference
-performance.measure('with-reactlog', 'with-reactlog-start', 'with-reactlog-end');
-performance.measure('without-reactlog', 'without-reactlog-start', 'without-reactlog-end');`}
+export function Root() {
+  return (
+    // Store and print only unmounts, effect cleanups (info) and errors
+    <ReactLogProvider options={{ logLevel: 'info' }}>
+      <ConsoleFilter />
+      <YourApp />
+    </ReactLogProvider>
+  )
+}`}
           language="tsx"
         />
       </section>
@@ -377,7 +262,7 @@ performance.measure('without-reactlog', 'without-reactlog-start', 'without-react
               <span className="text-xl">✅</span>
               <div>
                 <p className="font-medium">Disable in production</p>
-                <p className="text-sm text-muted-foreground">Set enabled: false or check NODE_ENV</p>
+                <p className="text-sm text-muted-foreground">Pass enabled=&#123;false&#125; outside development</p>
               </div>
             </CardContent>
           </Card>
@@ -386,8 +271,8 @@ performance.measure('without-reactlog', 'without-reactlog-start', 'without-react
             <CardContent className="flex items-start gap-3 pt-6">
               <span className="text-xl">✅</span>
               <div>
-                <p className="font-medium">Filter noisy components</p>
-                <p className="text-sm text-muted-foreground">Exclude high-frequency and internal components</p>
+                <p className="font-medium">Instrument selectively</p>
+                <p className="text-sm text-muted-foreground">Add useLog to the components you are investigating, not to every row of a list</p>
               </div>
             </CardContent>
           </Card>
@@ -397,7 +282,7 @@ performance.measure('without-reactlog', 'without-reactlog-start', 'without-react
               <span className="text-xl">✅</span>
               <div>
                 <p className="font-medium">Limit history size</p>
-                <p className="text-sm text-muted-foreground">Set maxEntries based on available memory</p>
+                <p className="text-sm text-muted-foreground">Lower options.maxLogs if memory matters</p>
               </div>
             </CardContent>
           </Card>
@@ -406,8 +291,8 @@ performance.measure('without-reactlog', 'without-reactlog-start', 'without-react
             <CardContent className="flex items-start gap-3 pt-6">
               <span className="text-xl">✅</span>
               <div>
-                <p className="font-medium">Use appropriate hooks</p>
-                <p className="text-sm text-muted-foreground">Choose lighter hooks when full logging isn't needed</p>
+                <p className="font-medium">Filter what is printed or sent</p>
+                <p className="text-sm text-muted-foreground">Use logLevel, the console output filter and the remote logger filter</p>
               </div>
             </CardContent>
           </Card>
@@ -417,17 +302,7 @@ performance.measure('without-reactlog', 'without-reactlog-start', 'without-react
               <span className="text-xl">✅</span>
               <div>
                 <p className="font-medium">Keep plugins fast</p>
-                <p className="text-sm text-muted-foreground">Defer heavy work with requestIdleCallback or batching</p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="flex items-start gap-3 pt-6">
-              <span className="text-xl">✅</span>
-              <div>
-                <p className="font-medium">Consider sampling</p>
-                <p className="text-sm text-muted-foreground">For very high-traffic apps, log a sample of events</p>
+                <p className="text-sm text-muted-foreground">Defer heavy work and batch network requests</p>
               </div>
             </CardContent>
           </Card>

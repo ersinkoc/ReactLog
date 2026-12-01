@@ -7,46 +7,45 @@ export function ConfigurationPage() {
       <div>
         <h1 className="text-3xl font-bold mb-4">Configuration</h1>
         <p className="text-lg text-muted-foreground">
-          Configure ReactLog to match your debugging needs.
+          ReactLog is configured through the props of <code className="bg-muted px-1 rounded">ReactLogProvider</code>,
+          the options of each plugin, and a few runtime functions. There is no global configuration call.
         </p>
       </div>
 
-      {/* Global Configuration */}
+      {/* Provider Configuration */}
       <section className="space-y-4">
-        <h2 className="text-2xl font-semibold" id="global">Global Configuration</h2>
+        <h2 className="text-2xl font-semibold" id="provider">Provider Configuration</h2>
         <p className="text-muted-foreground">
-          Set up ReactLog once in your app's entry point.
+          Set ReactLog up once, around your app.
         </p>
 
         <CodeBlock
-          code={`// src/index.tsx or src/main.tsx
-import { configureReactLog } from 'reactlog';
+          code={`// src/main.tsx
+import { ReactLogProvider } from '@oxog/reactlog'
+import { panelUI } from '@oxog/reactlog/plugins'
 
-configureReactLog({
-  // Enable/disable all logging
-  enabled: process.env.NODE_ENV === 'development',
+const plugins = [panelUI()]
 
-  // Plugins to use
-  plugins: [],
-
-  // Filter which components to log
-  filter: (componentName) => true,
-
-  // Callback for each log entry
-  onLog: (entry) => console.log(entry),
-
-  // Maximum log entries to keep in history
-  maxEntries: 500,
-
-  // Enable performance tracking
-  trackPerformance: true,
-
-  // Show timestamps in logs
-  showTimestamp: true,
-
-  // Custom prefix for all logs
-  prefix: '[ReactLog]'
-});`}
+export function Root() {
+  return (
+    <ReactLogProvider
+      // Logging is on by default in the browser, also in production builds
+      enabled={process.env.NODE_ENV !== 'production'}
+      // Optional plugins, read once when the provider mounts
+      plugins={plugins}
+      options={{
+        // Entries kept in memory (default 1000)
+        maxLogs: 1000,
+        // Minimum level stored and printed (default 'debug')
+        logLevel: 'debug',
+      }}
+      // Called once, after optional plugins are installed
+      onReady={(kernel) => console.log('ReactLog ready', kernel.isEnabled())}
+    >
+      <YourApp />
+    </ReactLogProvider>
+  )
+}`}
           language="tsx"
         />
       </section>
@@ -59,171 +58,73 @@ configureReactLog({
           <Card>
             <CardHeader>
               <CardTitle className="text-lg font-mono">enabled</CardTitle>
-              <CardDescription>Type: boolean | Default: true</CardDescription>
+              <CardDescription>Type: boolean | Default: typeof window !== 'undefined'</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2">
-              <p className="text-muted-foreground">
-                Globally enable or disable ReactLog. When disabled, all hooks become no-ops.
+            <CardContent className="space-y-2 text-muted-foreground">
+              <p>
+                When false, no events are logged and optional plugins (debug panel, remote logger, ...) are not
+                installed. Changing it at runtime installs or uninstalls them. The hooks still run but emit nothing.
+                With Vite you can use <code className="bg-muted px-1 rounded">import.meta.env.DEV</code> instead of{" "}
+                <code className="bg-muted px-1 rounded">process.env.NODE_ENV</code>.
               </p>
-              <CodeBlock
-                code={`configureReactLog({
-  enabled: process.env.NODE_ENV === 'development'
-});`}
-                language="tsx"
-              />
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg font-mono">filter</CardTitle>
-              <CardDescription>Type: (componentName: string) =&gt; boolean</CardDescription>
+              <CardTitle className="text-lg font-mono">options.logLevel</CardTitle>
+              <CardDescription>Type: 'debug' | 'info' | 'warn' | 'error' | Default: 'debug'</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2">
-              <p className="text-muted-foreground">
-                Filter which components should be logged. Return true to log, false to skip.
+            <CardContent className="space-y-2 text-muted-foreground">
+              <p>
+                Each event gets a level: <code className="bg-muted px-1 rounded">error</code> for error events,{" "}
+                <code className="bg-muted px-1 rounded">info</code> for unmount and effect-cleanup,{" "}
+                <code className="bg-muted px-1 rounded">debug</code> for everything else. Events below{" "}
+                <code className="bg-muted px-1 rounded">logLevel</code> are not stored and not passed to{" "}
+                <code className="bg-muted px-1 rounded">onLog</code> consumers (console output, debug panel, remote logger,
+                metrics hooks). Plugin event hooks such as the trackers, render timer and error tracker still receive them.
               </p>
-              <CodeBlock
-                code={`configureReactLog({
-  // Only log components starting with "App"
-  filter: (name) => name.startsWith('App'),
-
-  // Exclude internal components
-  filter: (name) => !name.startsWith('_'),
-
-  // Log specific components only
-  filter: (name) => ['UserProfile', 'DataTable'].includes(name)
-});`}
-                language="tsx"
-              />
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg font-mono">onLog</CardTitle>
-              <CardDescription>Type: (entry: LogEntry) =&gt; void</CardDescription>
+              <CardTitle className="text-lg font-mono">options.maxLogs</CardTitle>
+              <CardDescription>Type: number | Default: 1000</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2">
-              <p className="text-muted-foreground">
-                Callback function called for each log entry. Use for custom logging or analytics.
+            <CardContent className="space-y-2 text-muted-foreground">
+              <p>
+                Maximum number of entries in the kernel's log store. The oldest entries are removed when the limit is
+                reached.
               </p>
-              <CodeBlock
-                code={`configureReactLog({
-  onLog: (entry) => {
-    // Send to analytics
-    analytics.track('component_lifecycle', entry);
-
-    // Custom logging
-    if (entry.type === 'mount') {
-      console.log(\`Mounted: \${entry.componentName}\`);
-    }
-
-    // Performance monitoring
-    if (entry.duration && entry.duration > 16) {
-      reportSlowRender(entry);
-    }
-  }
-});`}
-                language="tsx"
-              />
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg font-mono">maxEntries</CardTitle>
-              <CardDescription>Type: number | Default: 500</CardDescription>
+              <CardTitle className="text-lg font-mono">plugins</CardTitle>
+              <CardDescription>Type: Plugin[] | Default: []</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2">
-              <p className="text-muted-foreground">
-                Maximum number of log entries to keep in history. Older entries are removed when limit is reached.
+            <CardContent className="space-y-2 text-muted-foreground">
+              <p>
+                Optional plugins from <code className="bg-muted px-1 rounded">@oxog/reactlog/plugins</code> or your own
+                (see <a href="#/docs/custom-plugins" className="text-primary hover:underline">Custom Plugins</a>). The array
+                is read once; later changes to the prop are ignored.
               </p>
-              <CodeBlock
-                code={`configureReactLog({
-  maxEntries: 1000
-});`}
-                language="tsx"
-              />
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg font-mono">trackPerformance</CardTitle>
-              <CardDescription>Type: boolean | Default: false</CardDescription>
+              <CardTitle className="text-lg font-mono">onReady</CardTitle>
+              <CardDescription>Type: (kernel: Kernel) =&gt; void</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2">
-              <p className="text-muted-foreground">
-                Enable render duration tracking for all components.
+            <CardContent className="space-y-2 text-muted-foreground">
+              <p>
+                Called once per provider while it is enabled, after the optional plugins are installed. An inline
+                function is fine: it is not called again on re-render. It runs after the children's first effects,
+                so their mount events have already been logged by then.
               </p>
-              <CodeBlock
-                code={`configureReactLog({
-  trackPerformance: true
-});`}
-                language="tsx"
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg font-mono">showTimestamp</CardTitle>
-              <CardDescription>Type: boolean | Default: true</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <p className="text-muted-foreground">
-                Include timestamps in console output.
-              </p>
-              <CodeBlock
-                code={`configureReactLog({
-  showTimestamp: true
-});
-
-// Output: [12:34:56.789] [ReactLog] MyComponent mounted`}
-                language="tsx"
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg font-mono">prefix</CardTitle>
-              <CardDescription>Type: string | Default: "[ReactLog]"</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <p className="text-muted-foreground">
-                Custom prefix for all log messages.
-              </p>
-              <CodeBlock
-                code={`configureReactLog({
-  prefix: '[DEBUG]'
-});
-
-// Output: [DEBUG] MyComponent mounted`}
-                language="tsx"
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg font-mono">formatter</CardTitle>
-              <CardDescription>Type: (entry: LogEntry) =&gt; string</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <p className="text-muted-foreground">
-                Custom formatter function for log output.
-              </p>
-              <CodeBlock
-                code={`configureReactLog({
-  formatter: (entry) => {
-    const time = new Date(entry.timestamp).toISOString();
-    return \`[\${time}] \${entry.componentName}: \${entry.type}\`;
-  }
-});`}
-                language="tsx"
-              />
             </CardContent>
           </Card>
         </div>
@@ -233,44 +134,35 @@ configureReactLog({
       <section className="space-y-4">
         <h2 className="text-2xl font-semibold" id="environment">Environment-based Configuration</h2>
         <p className="text-muted-foreground">
-          Configure differently based on environment.
+          Choose plugins and options per environment.
         </p>
 
         <CodeBlock
-          code={`// config/reactlog.ts
-import {
-  configureReactLog,
-  performancePlugin,
-  networkPlugin,
-  statePlugin
-} from 'reactlog';
+          code={`// src/reactlog.tsx
+import type { ReactNode } from 'react'
+import { ReactLogProvider } from '@oxog/reactlog'
+import { panelUI, remoteLogger, renderTimer } from '@oxog/reactlog/plugins'
 
-const isDev = process.env.NODE_ENV === 'development';
-const isTest = process.env.NODE_ENV === 'test';
-const isStaging = process.env.REACT_APP_ENV === 'staging';
+const isDev = process.env.NODE_ENV === 'development'
+const isStaging = process.env.APP_ENV === 'staging'
 
-configureReactLog({
-  // Disable in production
-  enabled: isDev || isStaging,
+const plugins = isStaging
+  ? [remoteLogger({ endpoint: '/api/client-logs', filter: { level: ['warn', 'error'] } })]
+  : isDev
+    ? [renderTimer(), panelUI()]
+    : []
 
-  // More plugins in staging for debugging
-  plugins: isStaging
-    ? [performancePlugin(), networkPlugin(), statePlugin()]
-    : isDev
-      ? [performancePlugin()]
-      : [],
-
-  // Verbose logging only in dev
-  showTimestamp: isDev,
-
-  // Send logs to server in staging
-  onLog: isStaging
-    ? (entry) => sendToLogServer(entry)
-    : undefined,
-
-  // Keep more history in dev
-  maxEntries: isDev ? 1000 : 100
-});`}
+export function DebugRoot({ children }: { children: ReactNode }) {
+  return (
+    <ReactLogProvider
+      enabled={isDev || isStaging}
+      plugins={plugins}
+      options={{ maxLogs: isDev ? 1000 : 200, logLevel: isDev ? 'debug' : 'warn' }}
+    >
+      {children}
+    </ReactLogProvider>
+  )
+}`}
           language="tsx"
         />
       </section>
@@ -279,30 +171,30 @@ configureReactLog({
       <section className="space-y-4">
         <h2 className="text-2xl font-semibold" id="per-component">Per-Component Configuration</h2>
         <p className="text-muted-foreground">
-          Override global settings for specific components.
+          <code className="bg-muted px-1 rounded">useLog</code>, <code className="bg-muted px-1 rounded">withLog</code> and{" "}
+          <code className="bg-muted px-1 rounded">&lt;Log&gt;</code> accept <code className="bg-muted px-1 rounded">trackProps</code> and{" "}
+          <code className="bg-muted px-1 rounded">trackState</code> (both default to true).
         </p>
 
         <CodeBlock
-          code={`import { useReactLog } from 'reactlog';
+          code={`import { useLog, withLog } from '@oxog/reactlog'
 
-function CriticalComponent({ data }) {
-  // Override global settings for this component
-  useReactLog('CriticalComponent', {
-    // Always log this component even if globally filtered
-    force: true,
+interface Row {
+  id: number
+  label: string
+}
 
-    // Track props for this component
-    trackProps: true,
-    props: { data },
+// Log mount/update/unmount only, never the (large) props
+export function DataGrid({ rows }: { rows: Row[] }) {
+  useLog('DataGrid', { props: { rows }, trackProps: false })
+  return <table><tbody>{rows.map((r) => <tr key={r.id}><td>{r.label}</td></tr>)}</tbody></table>
+}
 
-    // Custom logging for this component
-    onLog: (entry) => {
-      alertIfSlow(entry);
-    }
-  });
+function Badge({ label }: { label: string }) {
+  return <span>{label}</span>
+}
 
-  return <div>{/* content */}</div>;
-}`}
+export const LoggedBadge = withLog(Badge, { name: 'Badge', trackState: false })`}
           language="tsx"
         />
       </section>
@@ -311,58 +203,52 @@ function CriticalComponent({ data }) {
       <section className="space-y-4">
         <h2 className="text-2xl font-semibold" id="runtime">Runtime Configuration</h2>
         <p className="text-muted-foreground">
-          Change configuration at runtime for dynamic debugging.
+          Change configuration while the app runs. <code className="bg-muted px-1 rounded">enable()</code> and{" "}
+          <code className="bg-muted px-1 rounded">disable()</code> switch event logging on the kernel only; optional plugins
+          stay installed. Use the provider's <code className="bg-muted px-1 rounded">enabled</code> prop to install or
+          remove them.
         </p>
 
         <CodeBlock
-          code={`import {
-  configureReactLog,
-  setEnabled,
-  setFilter,
-  addPlugin,
-  removePlugin
-} from 'reactlog';
+          code={`import { disable, enable, getKernel, getPluginAPI, isEnabled } from '@oxog/reactlog'
+import type { ConsoleOutputAPI } from '@oxog/reactlog'
 
-// Toggle logging on/off
-window.toggleReactLog = () => {
-  setEnabled(current => !current);
-};
+export function toggleLogging() {
+  if (isEnabled()) disable()
+  else enable()
+}
 
-// Focus on specific component
-window.debugComponent = (name) => {
-  setFilter(componentName => componentName === name);
-};
+export function onlyWarnings() {
+  getKernel()?.configure({ logLevel: 'warn', maxLogs: 200 })
+}
 
-// Add plugin at runtime
-window.enablePerformanceTracking = () => {
-  addPlugin(performancePlugin({ warnThreshold: 16 }));
-};
-
-// Remove plugin
-window.disablePerformanceTracking = () => {
-  removePlugin('performance');
-};`}
-          language="tsx"
+export function focusOn(componentName: string) {
+  getPluginAPI<ConsoleOutputAPI>('console-output')?.configure({
+    filter: { componentName },
+  })
+}`}
+          language="typescript"
         />
 
         <Card className="border-blue-500/50 bg-blue-500/5">
           <CardHeader>
-            <CardTitle className="text-lg">DevTools Integration</CardTitle>
+            <CardTitle className="text-lg">Browser Console Access</CardTitle>
           </CardHeader>
           <CardContent className="text-muted-foreground">
-            <p>You can expose these functions to window for console debugging:</p>
+            <p>You can expose the programmatic API on window for console debugging:</p>
             <CodeBlock
-              code={`// In your entry file
-if (process.env.NODE_ENV === 'development') {
-  window.__REACTLOG__ = {
-    enable: () => setEnabled(true),
-    disable: () => setEnabled(false),
-    filter: setFilter,
-    getHistory: getLogHistory,
-    clear: clearLogHistory
-  };
+              code={`import { clearLogs, disable, enable, exportLogs, filterLogs, getKernel } from '@oxog/reactlog'
+
+declare global {
+  interface Window {
+    reactlog?: Record<string, unknown>
+  }
+}
+
+if (process.env.NODE_ENV !== 'production') {
+  window.reactlog = { enable, disable, clearLogs, filterLogs, exportLogs, getKernel }
 }`}
-              language="tsx"
+              language="typescript"
             />
           </CardContent>
         </Card>
@@ -370,21 +256,39 @@ if (process.env.NODE_ENV === 'development') {
 
       {/* Recommended Configurations */}
       <section className="space-y-4">
-        <h2 className="text-2xl font-semibold" id="presets">Recommended Configurations</h2>
+        <h2 className="text-2xl font-semibold" id="presets">Example Configurations</h2>
 
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Minimal (Low Noise)</CardTitle>
+              <CardTitle className="text-lg">Low Noise</CardTitle>
+              <CardDescription>Console output for a few components only</CardDescription>
             </CardHeader>
             <CardContent>
               <CodeBlock
-                code={`configureReactLog({
-  enabled: true,
-  showTimestamp: false,
-  plugins: [],
-  filter: (name) => !name.includes('Provider')
-});`}
+                code={`import { useLayoutEffect } from 'react'
+import { ReactLogProvider, useLogContext } from '@oxog/reactlog'
+import type { ConsoleOutputAPI, Plugin } from '@oxog/reactlog'
+
+function ConsoleSettings() {
+  const kernel = useLogContext()
+  useLayoutEffect(() => {
+    kernel.getPlugin<Plugin & { api: ConsoleOutputAPI }>('console-output')?.api.configure({
+      timestamp: false,
+      filter: { componentName: /^(Cart|Checkout)$/ },
+    })
+  }, [kernel])
+  return null
+}
+
+export function Root() {
+  return (
+    <ReactLogProvider>
+      <ConsoleSettings />
+      <YourApp />
+    </ReactLogProvider>
+  )
+}`}
                 language="tsx"
               />
             </CardContent>
@@ -393,19 +297,33 @@ if (process.env.NODE_ENV === 'development') {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Performance Focused</CardTitle>
+              <CardDescription>Render timings without lifecycle lines in the console</CardDescription>
             </CardHeader>
             <CardContent>
               <CodeBlock
-                code={`configureReactLog({
-  enabled: true,
-  trackPerformance: true,
-  plugins: [
-    performancePlugin({
-      warnThreshold: 16,
-      trackCumulative: true
-    })
-  ]
-});`}
+                code={`import { useLayoutEffect } from 'react'
+import { ReactLogProvider, useLogContext } from '@oxog/reactlog'
+import type { ConsoleOutputAPI, Plugin } from '@oxog/reactlog'
+import { renderChain, renderTimer } from '@oxog/reactlog/plugins'
+
+const plugins = [renderTimer({ warnThreshold: 8, errorThreshold: 32 }), renderChain()]
+
+function MuteConsoleOutput() {
+  const kernel = useLogContext()
+  useLayoutEffect(() => {
+    kernel.getPlugin<Plugin & { api: ConsoleOutputAPI }>('console-output')?.api.pause()
+  }, [kernel])
+  return null
+}
+
+export function Root() {
+  return (
+    <ReactLogProvider plugins={plugins}>
+      <MuteConsoleOutput />
+      <YourApp />
+    </ReactLogProvider>
+  )
+}`}
                 language="tsx"
               />
             </CardContent>
@@ -414,21 +332,36 @@ if (process.env.NODE_ENV === 'development') {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Full Debugging</CardTitle>
+              <CardDescription>Everything on, with the panel and file export</CardDescription>
             </CardHeader>
             <CardContent>
               <CodeBlock
-                code={`configureReactLog({
-  enabled: true,
-  showTimestamp: true,
-  trackPerformance: true,
-  maxEntries: 2000,
-  plugins: [
-    performancePlugin(),
-    networkPlugin(),
-    statePlugin({ showDiff: true }),
-    propsPlugin({ warnOnReferenceChange: true })
-  ]
-});`}
+                code={`import { ReactLogProvider } from '@oxog/reactlog'
+import {
+  contextTracker,
+  errorTracker,
+  fileExporter,
+  panelUI,
+  renderChain,
+  renderTimer,
+} from '@oxog/reactlog/plugins'
+
+const plugins = [
+  renderTimer(),
+  renderChain(),
+  contextTracker(),
+  errorTracker(),
+  panelUI({ theme: 'auto' }),
+  fileExporter(),
+]
+
+export function Root() {
+  return (
+    <ReactLogProvider plugins={plugins} options={{ maxLogs: 2000 }}>
+      <YourApp />
+    </ReactLogProvider>
+  )
+}`}
                 language="tsx"
               />
             </CardContent>

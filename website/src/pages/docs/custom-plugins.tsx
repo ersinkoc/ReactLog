@@ -1,5 +1,5 @@
 import { CodeBlock } from "@/components/code-block"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 
 export function CustomPluginsPage() {
@@ -8,7 +8,9 @@ export function CustomPluginsPage() {
       <div>
         <h1 className="text-3xl font-bold mb-4">Creating Custom Plugins</h1>
         <p className="text-lg text-muted-foreground">
-          Extend ReactLog with your own plugins for custom debugging capabilities.
+          A plugin is an object the kernel calls for every event. Pass it to{" "}
+          <code className="bg-muted px-1 rounded">ReactLogProvider</code> in the <code className="bg-muted px-1 rounded">plugins</code> prop,
+          or register it on a kernel you created yourself.
         </p>
       </div>
 
@@ -16,127 +18,128 @@ export function CustomPluginsPage() {
       <section className="space-y-4">
         <h2 className="text-2xl font-semibold" id="interface">Plugin Interface</h2>
         <p className="text-muted-foreground">
-          A plugin is an object implementing the ReactLogPlugin interface.
+          Each event type has a hook. <code className="bg-muted px-1 rounded">onLog</code> receives the stored{" "}
+          <code className="bg-muted px-1 rounded">LogEntry</code> (only entries at or above the provider's{" "}
+          <code className="bg-muted px-1 rounded">logLevel</code>); the event hooks receive every event.
         </p>
 
         <CodeBlock
-          code={`interface ReactLogPlugin {
-  // Required: unique plugin name
-  name: string;
+          code={`interface Plugin {
+  name: string
+  version: string
+  type: 'core' | 'optional'
+  install(kernel: Kernel): void
+  uninstall(): void
+  hooks?: PluginHooks
+  api?: Record<string, unknown>
+}
 
-  // Called when ReactLog initializes
-  onInit?: () => void;
-
-  // Called when a component mounts
-  onMount?: (componentName: string, data: MountData) => void;
-
-  // Called when a component unmounts
-  onUnmount?: (componentName: string) => void;
-
-  // Called when a component updates
-  onUpdate?: (componentName: string, data: UpdateData) => void;
-
-  // Called on every render
-  onRender?: (componentName: string, data: RenderData) => void;
-
-  // Called when an effect runs
-  onEffect?: (componentName: string, data: EffectData) => void;
-
-  // Called when ReactLog is destroyed
-  onDestroy?: () => void;
+interface PluginHooks {
+  onMount?: (event: MountEvent) => void
+  onUnmount?: (event: UnmountEvent) => void
+  onUpdate?: (event: UpdateEvent) => void
+  onPropsChange?: (event: PropsChangeEvent) => void
+  onStateChange?: (event: StateChangeEvent) => void
+  onEffectRun?: (event: EffectRunEvent) => void
+  onEffectCleanup?: (event: EffectCleanupEvent) => void
+  onContextChange?: (event: ContextChangeEvent) => void
+  onError?: (event: ErrorEvent) => void
+  onLog?: (entry: LogEntry) => void
 }`}
           language="typescript"
         />
+
+        <p className="text-muted-foreground">
+          <code className="bg-muted px-1 rounded">createPlugin(config)</code> builds this object for you:{" "}
+          <code className="bg-muted px-1 rounded">name</code> and <code className="bg-muted px-1 rounded">version</code> are required,{" "}
+          <code className="bg-muted px-1 rounded">type</code> defaults to <code className="bg-muted px-1 rounded">'optional'</code>, and{" "}
+          <code className="bg-muted px-1 rounded">onInstall(kernel)</code> / <code className="bg-muted px-1 rounded">onUninstall()</code> become{" "}
+          <code className="bg-muted px-1 rounded">install</code> / <code className="bg-muted px-1 rounded">uninstall</code>.
+        </p>
       </section>
 
       {/* Basic Plugin */}
       <section className="space-y-4">
         <h2 className="text-2xl font-semibold" id="basic">Basic Plugin Example</h2>
         <p className="text-muted-foreground">
-          Here's a simple plugin that logs mount and unmount events.
+          A plugin that prints mount and unmount events.
         </p>
 
         <CodeBlock
-          code={`import { ReactLogPlugin } from 'reactlog';
+          code={`import { createPlugin } from '@oxog/reactlog'
 
-export function simpleLogPlugin(): ReactLogPlugin {
-  return {
-    name: 'simple-log',
-
-    onMount(componentName) {
-      console.log(\`✅ \${componentName} mounted\`);
+export const mountLogger = createPlugin({
+  name: 'mount-logger',
+  version: '1.0.0',
+  hooks: {
+    onMount(event) {
+      console.log(\`✅ \${event.componentName} mounted\`)
     },
+    onUnmount(event) {
+      console.log(\`❌ \${event.componentName} unmounted after \${event.lifetime} ms\`)
+    },
+  },
+})
 
-    onUnmount(componentName) {
-      console.log(\`❌ \${componentName} unmounted\`);
-    }
-  };
-}
-
-// Usage
-configureReactLog({
-  plugins: [simpleLogPlugin()]
-});`}
-          language="tsx"
+// Usage: <ReactLogProvider plugins={[mountLogger]}>`}
+          language="typescript"
         />
       </section>
 
       {/* Plugin with Options */}
       <section className="space-y-4">
-        <h2 className="text-2xl font-semibold" id="options">Plugin with Options</h2>
+        <h2 className="text-2xl font-semibold" id="options">Plugin with Options and an API</h2>
         <p className="text-muted-foreground">
-          Create configurable plugins by accepting options.
+          Use a factory function for options. Whatever you put in <code className="bg-muted px-1 rounded">api</code> is
+          available through <code className="bg-muted px-1 rounded">getPluginAPI(name)</code>.
         </p>
 
         <CodeBlock
-          code={`interface AnalyticsPluginOptions {
-  trackingId: string;
-  sampleRate?: number;
-  excludeComponents?: string[];
+          code={`import { createPlugin, getPluginAPI } from '@oxog/reactlog'
+
+interface SlowUpdateOptions {
+  thresholdMs?: number
+  onSlowUpdate?: (componentName: string, durationMs: number) => void
 }
 
-export function analyticsPlugin(options: AnalyticsPluginOptions): ReactLogPlugin {
-  const { trackingId, sampleRate = 1, excludeComponents = [] } = options;
-
-  return {
-    name: 'analytics',
-
-    onInit() {
-      console.log(\`Analytics initialized with ID: \${trackingId}\`);
-    },
-
-    onMount(componentName, data) {
-      if (excludeComponents.includes(componentName)) return;
-      if (Math.random() > sampleRate) return;
-
-      sendEvent('component_mount', {
-        component: componentName,
-        timestamp: Date.now()
-      });
-    },
-
-    onRender(componentName, data) {
-      if (data.renderCount % 10 === 0) {
-        sendEvent('render_milestone', {
-          component: componentName,
-          count: data.renderCount
-        });
-      }
-    }
-  };
+type SlowUpdateAPI = {
+  getSlowUpdateCount(): number
+  reset(): void
 }
 
-// Usage
-configureReactLog({
-  plugins: [
-    analyticsPlugin({
-      trackingId: 'UA-123456',
-      sampleRate: 0.1,
-      excludeComponents: ['InternalProvider']
-    })
-  ]
-});`}
-          language="tsx"
+export function slowUpdatePlugin(options: SlowUpdateOptions = {}) {
+  const { thresholdMs = 16, onSlowUpdate } = options
+  let count = 0
+
+  const api: SlowUpdateAPI = {
+    getSlowUpdateCount: () => count,
+    reset: () => {
+      count = 0
+    },
+  }
+
+  return createPlugin({
+    name: 'slow-updates',
+    version: '1.0.0',
+    api,
+    hooks: {
+      onUpdate(event) {
+        // renderDuration: render start to commit, measured by useLog
+        const duration = event.renderDuration
+        if (duration === undefined || duration < thresholdMs) return
+        count++
+        onSlowUpdate?.(event.componentName, duration)
+      },
+    },
+  })
+}
+
+// Later, anywhere in the app:
+export function reportSlowUpdates() {
+  const slow = getPluginAPI<SlowUpdateAPI>('slow-updates')
+  console.log('slow updates:', slow?.getSlowUpdateCount() ?? 0)
+}`}
+          language="typescript"
         />
       </section>
 
@@ -144,226 +147,104 @@ configureReactLog({
       <section className="space-y-4">
         <h2 className="text-2xl font-semibold" id="state">Plugin with Internal State</h2>
         <p className="text-muted-foreground">
-          Plugins can maintain internal state for tracking across components.
+          Key per-component state by <code className="bg-muted px-1 rounded">componentId</code> (names are not unique),
+          drop it on unmount and clear everything in <code className="bg-muted px-1 rounded">onUninstall</code>, which runs
+          when the provider unmounts or is disabled.
         </p>
 
         <CodeBlock
-          code={`export function renderCounterPlugin(): ReactLogPlugin {
-  // Internal state
-  const renderCounts = new Map<string, number>();
-  const mountTimes = new Map<string, number>();
+          code={`// render-counter.ts
+import { createPlugin } from '@oxog/reactlog'
 
-  return {
+export type RenderCounterAPI = {
+  getRenderCount(componentId: string): number
+}
+
+export function renderCounterPlugin(warnAt = 100) {
+  const renders = new Map<string, number>()
+
+  const api: RenderCounterAPI = {
+    getRenderCount: (componentId) => renders.get(componentId) ?? 0,
+  }
+
+  return createPlugin({
     name: 'render-counter',
-
-    onMount(componentName) {
-      renderCounts.set(componentName, 0);
-      mountTimes.set(componentName, Date.now());
+    version: '1.0.0',
+    api,
+    hooks: {
+      onMount(event) {
+        renders.set(event.componentId, 1)
+      },
+      onUpdate(event) {
+        const count = (renders.get(event.componentId) ?? 0) + 1
+        renders.set(event.componentId, count)
+        if (count === warnAt) {
+          console.warn(\`⚠️ \${event.componentName} has rendered \${count} times\`)
+        }
+      },
+      onUnmount(event) {
+        renders.delete(event.componentId)
+      },
     },
-
-    onRender(componentName) {
-      const count = (renderCounts.get(componentName) || 0) + 1;
-      renderCounts.set(componentName, count);
-
-      if (count === 100) {
-        console.warn(\`⚠️ \${componentName} has rendered 100 times!\`);
-      }
+    onUninstall() {
+      renders.clear()
     },
-
-    onUnmount(componentName) {
-      const lifetime = Date.now() - (mountTimes.get(componentName) || 0);
-      const renders = renderCounts.get(componentName) || 0;
-
-      console.log(
-        \`📊 \${componentName}: \${renders} renders in \${lifetime}ms\`
-      );
-
-      renderCounts.delete(componentName);
-      mountTimes.delete(componentName);
-    },
-
-    onDestroy() {
-      renderCounts.clear();
-      mountTimes.clear();
-    }
-  };
+  })
 }`}
-          language="tsx"
+          language="typescript"
         />
       </section>
 
       {/* Advanced: Error Tracking */}
       <section className="space-y-4">
         <div className="flex items-center gap-3">
-          <h2 className="text-2xl font-semibold" id="error-tracking">Error Tracking Plugin</h2>
+          <h2 className="text-2xl font-semibold" id="error-reporting">Error Reporting Plugin</h2>
           <Badge variant="outline">Advanced</Badge>
         </div>
         <p className="text-muted-foreground">
-          Track errors and associate them with component state.
+          Forward <code className="bg-muted px-1 rounded">error</code> events (emitted from your error boundary, see{" "}
+          <a href="#/docs/plugins" className="text-primary hover:underline">errorTracker</a>) to a reporting service,
+          together with the last props ReactLog saw for that component.
         </p>
 
         <CodeBlock
-          code={`interface ErrorTrackingOptions {
-  onError?: (error: ComponentError) => void;
-  captureState?: boolean;
+          code={`import { createPlugin } from '@oxog/reactlog'
+
+interface ErrorReport {
+  componentName: string
+  message: string
+  componentStack: string | null | undefined
+  lastProps: Record<string, unknown> | undefined
 }
 
-interface ComponentError {
-  componentName: string;
-  error: Error;
-  state?: Record<string, unknown>;
-  props?: Record<string, unknown>;
-  renderCount: number;
-}
+export function errorReportingPlugin(send: (report: ErrorReport) => void) {
+  const lastProps = new Map<string, Record<string, unknown>>()
 
-export function errorTrackingPlugin(options: ErrorTrackingOptions = {}): ReactLogPlugin {
-  const componentStates = new Map<string, {
-    props: Record<string, unknown>;
-    state: Record<string, unknown>;
-    renderCount: number;
-  }>();
-
-  return {
-    name: 'error-tracking',
-
-    onMount(componentName, data) {
-      componentStates.set(componentName, {
-        props: data.props || {},
-        state: {},
-        renderCount: 0
-      });
+  return createPlugin({
+    name: 'error-reporting',
+    version: '1.0.0',
+    hooks: {
+      onMount(event) {
+        lastProps.set(event.componentId, event.props)
+      },
+      onUnmount(event) {
+        lastProps.delete(event.componentId)
+      },
+      onError(event) {
+        send({
+          componentName: event.componentName,
+          message: event.error.message,
+          componentStack: event.errorInfo.componentStack,
+          lastProps: lastProps.get(event.componentId),
+        })
+      },
     },
-
-    onUpdate(componentName, data) {
-      const current = componentStates.get(componentName);
-      if (current) {
-        current.props = data.props || current.props;
-        current.state = data.state || current.state;
-        current.renderCount++;
-      }
+    onUninstall() {
+      lastProps.clear()
     },
-
-    onRender(componentName, data) {
-      if (data.error) {
-        const current = componentStates.get(componentName);
-        const errorInfo: ComponentError = {
-          componentName,
-          error: data.error,
-          renderCount: current?.renderCount || 0
-        };
-
-        if (options.captureState) {
-          errorInfo.state = current?.state;
-          errorInfo.props = current?.props;
-        }
-
-        console.error('Component Error:', errorInfo);
-        options.onError?.(errorInfo);
-      }
-    },
-
-    onUnmount(componentName) {
-      componentStates.delete(componentName);
-    }
-  };
+  })
 }`}
-          language="tsx"
-        />
-      </section>
-
-      {/* Advanced: Remote Logging */}
-      <section className="space-y-4">
-        <div className="flex items-center gap-3">
-          <h2 className="text-2xl font-semibold" id="remote">Remote Logging Plugin</h2>
-          <Badge variant="outline">Advanced</Badge>
-        </div>
-        <p className="text-muted-foreground">
-          Send logs to a remote server for monitoring.
-        </p>
-
-        <CodeBlock
-          code={`interface RemoteLogOptions {
-  endpoint: string;
-  batchSize?: number;
-  flushInterval?: number;
-  headers?: Record<string, string>;
-}
-
-export function remoteLogPlugin(options: RemoteLogOptions): ReactLogPlugin {
-  const { endpoint, batchSize = 10, flushInterval = 5000 } = options;
-
-  let buffer: LogEntry[] = [];
-  let flushTimer: ReturnType<typeof setInterval>;
-
-  const flush = async () => {
-    if (buffer.length === 0) return;
-
-    const entries = [...buffer];
-    buffer = [];
-
-    try {
-      await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...options.headers
-        },
-        body: JSON.stringify({ entries })
-      });
-    } catch (error) {
-      // Re-add failed entries
-      buffer.unshift(...entries);
-      console.error('Failed to send logs:', error);
-    }
-  };
-
-  const addEntry = (entry: LogEntry) => {
-    buffer.push(entry);
-    if (buffer.length >= batchSize) {
-      flush();
-    }
-  };
-
-  return {
-    name: 'remote-log',
-
-    onInit() {
-      flushTimer = setInterval(flush, flushInterval);
-    },
-
-    onMount(componentName, data) {
-      addEntry({
-        type: 'mount',
-        componentName,
-        timestamp: Date.now(),
-        data
-      });
-    },
-
-    onUnmount(componentName) {
-      addEntry({
-        type: 'unmount',
-        componentName,
-        timestamp: Date.now()
-      });
-    },
-
-    onRender(componentName, data) {
-      addEntry({
-        type: 'render',
-        componentName,
-        timestamp: Date.now(),
-        data
-      });
-    },
-
-    onDestroy() {
-      clearInterval(flushTimer);
-      flush(); // Final flush
-    }
-  };
-}`}
-          language="tsx"
+          language="typescript"
         />
       </section>
 
@@ -371,45 +252,31 @@ export function remoteLogPlugin(options: RemoteLogOptions): ReactLogPlugin {
       <section className="space-y-4">
         <h2 className="text-2xl font-semibold" id="testing">Testing Your Plugin</h2>
         <p className="text-muted-foreground">
-          Write tests for your plugins using mock functions.
+          Plugins don't need React to be tested: register them on a kernel from{" "}
+          <code className="bg-muted px-1 rounded">createKernel()</code> and emit events. This works with any test runner;
+          here with plain <code className="bg-muted px-1 rounded">node:assert</code>.
         </p>
 
         <CodeBlock
-          code={`import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react-hooks';
-import { configureReactLog, useReactLog, resetReactLog } from 'reactlog';
-import { myCustomPlugin } from './my-custom-plugin';
+          code={`import assert from 'node:assert/strict'
+import { createKernel } from '@oxog/reactlog'
+import type { Plugin } from '@oxog/reactlog'
+import { renderCounterPlugin, type RenderCounterAPI } from './render-counter'
 
-describe('myCustomPlugin', () => {
-  beforeEach(() => {
-    resetReactLog();
-  });
+const kernel = createKernel()
+kernel.register(renderCounterPlugin())
 
-  it('should call onMount when component mounts', () => {
-    const onMount = vi.fn();
-    const plugin = myCustomPlugin();
-    plugin.onMount = onMount;
+const base = { componentId: 'list-1', componentName: 'List', timestamp: Date.now() }
+kernel.emit({ ...base, type: 'mount', props: {}, initialState: {} })
+kernel.emit({ ...base, type: 'update', reason: 'props', renderCount: 2 })
+kernel.emit({ ...base, type: 'update', reason: 'props', renderCount: 3 })
 
-    configureReactLog({ plugins: [plugin] });
+const api = kernel.getPlugin<Plugin & { api: RenderCounterAPI }>('render-counter')?.api
+assert.equal(api?.getRenderCount('list-1'), 3)
 
-    renderHook(() => useReactLog('TestComponent'));
-
-    expect(onMount).toHaveBeenCalledWith('TestComponent', expect.any(Object));
-  });
-
-  it('should track render counts', () => {
-    const plugin = myCustomPlugin();
-    configureReactLog({ plugins: [plugin] });
-
-    const { rerender } = renderHook(() => useReactLog('TestComponent'));
-
-    rerender();
-    rerender();
-
-    expect(plugin.getRenderCount('TestComponent')).toBe(3);
-  });
-});`}
-          language="tsx"
+kernel.unregister('render-counter') // calls onUninstall
+console.log('render-counter: ok')`}
+          language="typescript"
         />
       </section>
 
@@ -423,16 +290,20 @@ describe('myCustomPlugin', () => {
               <CardTitle className="text-lg">Use Unique Names</CardTitle>
             </CardHeader>
             <CardContent className="text-muted-foreground">
-              Always provide a unique name for your plugin to avoid conflicts and allow removal by name.
+              Registering a second plugin with the same name throws (the provider logs the error and skips it).
+              The name is also how <code className="bg-muted px-1 rounded">getPluginAPI</code> and{" "}
+              <code className="bg-muted px-1 rounded">kernel.unregister</code> find the plugin.
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Clean Up in onDestroy</CardTitle>
+              <CardTitle className="text-lg">Clean Up in onUninstall</CardTitle>
             </CardHeader>
             <CardContent className="text-muted-foreground">
-              Release resources, clear intervals, and flush pending data in the onDestroy callback.
+              Release timers, listeners and DOM nodes and flush pending data there. The provider uninstalls optional
+              plugins when it unmounts or <code className="bg-muted px-1 rounded">enabled</code> becomes false, and installs
+              them again when it is re-enabled.
             </CardContent>
           </Card>
 
@@ -441,7 +312,9 @@ describe('myCustomPlugin', () => {
               <CardTitle className="text-lg">Keep Handlers Fast</CardTitle>
             </CardHeader>
             <CardContent className="text-muted-foreground">
-              Plugin handlers run synchronously. Avoid heavy computation or use requestIdleCallback for non-critical work.
+              Hooks run synchronously inside <code className="bg-muted px-1 rounded">kernel.emit</code>, which{" "}
+              <code className="bg-muted px-1 rounded">useLog</code> calls from React effects. Queue heavy or network work
+              and process it later.
             </CardContent>
           </Card>
 
@@ -450,16 +323,19 @@ describe('myCustomPlugin', () => {
               <CardTitle className="text-lg">Handle Errors Gracefully</CardTitle>
             </CardHeader>
             <CardContent className="text-muted-foreground">
-              Wrap async operations in try-catch. A failing plugin shouldn't break the application.
+              A hook that throws synchronously is caught and logged as{" "}
+              <code className="bg-muted px-1 rounded">[ReactLog] Plugin "name" hook error</code>; other plugins still run.
+              Rejected promises are not caught for you, so handle them in the plugin.
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Make Plugins Configurable</CardTitle>
+              <CardTitle className="text-lg">Bound Your Memory</CardTitle>
             </CardHeader>
             <CardContent className="text-muted-foreground">
-              Accept options to allow users to customize behavior without modifying plugin code.
+              Apps can mount thousands of component instances. Drop per-component state on unmount and cap any
+              history you keep, as the built-in plugins do.
             </CardContent>
           </Card>
         </div>
@@ -469,32 +345,23 @@ describe('myCustomPlugin', () => {
       <section className="space-y-4">
         <h2 className="text-2xl font-semibold" id="publishing">Publishing Your Plugin</h2>
         <p className="text-muted-foreground">
-          Share your plugin with the community by publishing to npm.
+          Declare ReactLog as a peer dependency so the plugin uses the app's copy.
         </p>
 
         <CodeBlock
-          code={`// package.json
-{
+          code={`{
   "name": "reactlog-plugin-myfeature",
   "version": "1.0.0",
+  "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "peerDependencies": {
-    "reactlog": "^1.0.0"
+    "@oxog/reactlog": "^1.1.0"
   },
   "keywords": ["reactlog", "reactlog-plugin", "react", "debugging"]
 }`}
           language="json"
         />
-
-        <Card className="border-green-500/50 bg-green-500/5">
-          <CardHeader>
-            <CardTitle className="text-lg">Naming Convention</CardTitle>
-          </CardHeader>
-          <CardContent className="text-muted-foreground">
-            Use the <code className="bg-muted px-1 rounded">reactlog-plugin-*</code> naming convention for discoverability on npm.
-          </CardContent>
-        </Card>
       </section>
 
       <div className="border-t pt-8 mt-12">
@@ -503,7 +370,7 @@ describe('myCustomPlugin', () => {
           <a href="#/docs/plugins" className="text-primary hover:underline">
             built-in plugins
           </a>{" "}
-          for more implementation examples.
+          for more examples.
         </p>
       </div>
     </div>

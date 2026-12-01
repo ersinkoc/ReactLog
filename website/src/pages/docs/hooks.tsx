@@ -7,15 +7,20 @@ export function HooksPage() {
       <div>
         <h1 className="text-3xl font-bold mb-4">Hooks</h1>
         <p className="text-lg text-muted-foreground">
-          ReactLog provides several hooks for different debugging scenarios.
+          ReactLog exports five hooks: <code className="bg-muted px-1 rounded">useLog</code>,{" "}
+          <code className="bg-muted px-1 rounded">useLogContext</code>,{" "}
+          <code className="bg-muted px-1 rounded">useOptionalLogContext</code>,{" "}
+          <code className="bg-muted px-1 rounded">useLogMetrics</code> and{" "}
+          <code className="bg-muted px-1 rounded">useAllMetrics</code>. All of them must be used inside a{" "}
+          <code className="bg-muted px-1 rounded">ReactLogProvider</code> to log anything.
         </p>
       </div>
 
-      {/* useReactLog */}
+      {/* useLog */}
       <section className="space-y-4">
-        <h2 className="text-2xl font-semibold" id="usereactlog">useReactLog</h2>
+        <h2 className="text-2xl font-semibold" id="uselog">useLog</h2>
         <p className="text-muted-foreground">
-          The primary hook for lifecycle logging. Tracks mount, unmount, and render events.
+          The primary hook. Logs mount, every committed re-render and unmount of the component that calls it.
         </p>
 
         <Card>
@@ -25,12 +30,12 @@ export function HooksPage() {
           </CardHeader>
           <CardContent>
             <CodeBlock
-              code={`import { useReactLog } from 'reactlog';
+              code={`import { useLog } from '@oxog/reactlog'
 
-function MyComponent() {
-  useReactLog('MyComponent');
+export function MyComponent() {
+  useLog('MyComponent')
 
-  return <div>Hello World</div>;
+  return <div>Hello World</div>
 }`}
               language="tsx"
             />
@@ -40,218 +45,118 @@ function MyComponent() {
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">With Props Tracking</CardTitle>
-            <CardDescription>Track prop changes between renders</CardDescription>
+            <CardDescription>
+              Props passed in <code className="bg-muted px-1 rounded">props</code> are part of the mount event and
+              diffed on every commit. Values that are deeply equal are not reported.
+            </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
             <CodeBlock
-              code={`function UserCard({ user, onEdit }) {
-  useReactLog('UserCard', {
-    trackProps: true,
-    props: { user, onEdit }
-  });
+              code={`import { useLog } from '@oxog/reactlog'
+
+interface User {
+  id: number
+  name: string
+}
+
+export function UserCard({ user, onEdit }: { user: User; onEdit: () => void }) {
+  useLog('UserCard', { props: { user, onEdit } })
 
   return (
     <div>
       <h2>{user.name}</h2>
       <button onClick={onEdit}>Edit</button>
     </div>
-  );
+  )
 }`}
               language="tsx"
             />
+            <div className="bg-zinc-900 text-zinc-100 p-4 rounded-lg font-mono text-sm">
+              <div className="text-zinc-500">{"// user changes from { id: 1, name: \"Ada\" } to { id: 1, name: \"Grace\" }"}</div>
+              <div><span className="text-blue-400">🔃 UPDATE</span> UserCard (props, render #2)</div>
+              <div><span className="text-orange-400">📦 PROPS</span> UserCard (1 change)</div>
+              <div className="pl-4">user: {"{ id: 1, name: \"Ada\" }"} → {"{ id: 1, name: \"Grace\" }"}</div>
+            </div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">With State Tracking</CardTitle>
-            <CardDescription>Track state changes</CardDescription>
+            <CardDescription>
+              State is not intercepted. Report it with the returned{" "}
+              <code className="bg-muted px-1 rounded">trackState(hookIndex, value)</code> after each commit.
+            </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
             <CodeBlock
-              code={`function Counter() {
-  const [count, setCount] = useState(0);
+              code={`import { useEffect, useState } from 'react'
+import { useLog } from '@oxog/reactlog'
 
-  useReactLog('Counter', {
-    trackState: true,
-    state: { count }
-  });
+export function Counter() {
+  const { trackState } = useLog('Counter')
+  const [count, setCount] = useState(0)
+
+  useEffect(() => trackState(0, count), [trackState, count])
 
   return (
-    <button onClick={() => setCount(c => c + 1)}>
+    <button onClick={() => setCount((c) => c + 1)}>
       Count: {count}
     </button>
-  );
+  )
 }`}
               language="tsx"
             />
+            <div className="bg-zinc-900 text-zinc-100 p-4 rounded-lg font-mono text-sm">
+              <div><span className="text-green-400">⬆️ MOUNT</span> Counter</div>
+              <div><span className="text-purple-400">📊 STATE</span> Counter [0] undefined → 0</div>
+              <div><span className="text-blue-400">🔃 UPDATE</span> Counter (props, render #2)</div>
+              <div><span className="text-purple-400">📊 STATE</span> Counter [0] 0 → 1</div>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              The reason in UPDATE lines is currently always <code className="bg-muted px-1 rounded">props</code>,
+              whatever caused the re-render.
+            </p>
           </CardContent>
         </Card>
       </section>
 
-      {/* useRenderCount */}
+      {/* useLogContext */}
       <section className="space-y-4">
-        <h2 className="text-2xl font-semibold" id="userendercount">useRenderCount</h2>
+        <h2 className="text-2xl font-semibold" id="uselogcontext">useLogContext</h2>
         <p className="text-muted-foreground">
-          Track how many times a component has rendered.
+          Returns the provider's kernel (throws outside a provider). Use it to emit the events ReactLog cannot
+          see by itself, such as effect runs. The <code className="bg-muted px-1 rounded">componentId</code> returned by{" "}
+          <code className="bg-muted px-1 rounded">useLog</code> ties the events to the component.
         </p>
 
         <CodeBlock
-          code={`import { useRenderCount } from 'reactlog';
+          code={`import { useEffect, useRef } from 'react'
+import { useLog, useLogContext } from '@oxog/reactlog'
 
-function ExpensiveComponent() {
-  const renderCount = useRenderCount('ExpensiveComponent');
+export function ChatRoom({ roomId }: { roomId: string }) {
+  const { componentId } = useLog('ChatRoom', { props: { roomId } })
+  const kernel = useLogContext()
+  const prevRoomId = useRef<string | null>(null)
 
-  console.log(\`Render #\${renderCount}\`);
-
-  return <div>Rendered {renderCount} times</div>;
-}`}
-          language="tsx"
-        />
-
-        <div className="space-y-2">
-          <h3 className="text-lg font-medium">Console Output</h3>
-          <div className="bg-zinc-900 text-zinc-100 p-4 rounded-lg font-mono text-sm">
-            <div><span className="text-blue-400">[ReactLog]</span> ExpensiveComponent: Render #1</div>
-            <div><span className="text-blue-400">[ReactLog]</span> ExpensiveComponent: Render #2</div>
-            <div><span className="text-blue-400">[ReactLog]</span> ExpensiveComponent: Render #3</div>
-          </div>
-        </div>
-      </section>
-
-      {/* useWhyDidYouRender */}
-      <section className="space-y-4">
-        <h2 className="text-2xl font-semibold" id="usewhydidyourender">useWhyDidYouRender</h2>
-        <p className="text-muted-foreground">
-          Identify why a component re-rendered by tracking prop and state changes.
-        </p>
-
-        <CodeBlock
-          code={`import { useWhyDidYouRender } from 'reactlog';
-
-function DataTable({ data, columns, onSort }) {
-  useWhyDidYouRender('DataTable', { data, columns, onSort });
-
-  return (
-    <table>
-      {/* table content */}
-    </table>
-  );
-}`}
-          language="tsx"
-        />
-
-        <div className="space-y-2">
-          <h3 className="text-lg font-medium">Console Output</h3>
-          <div className="bg-zinc-900 text-zinc-100 p-4 rounded-lg font-mono text-sm">
-            <div><span className="text-yellow-400">[WhyRender]</span> DataTable re-rendered because:</div>
-            <div className="pl-4">• <span className="text-cyan-400">data</span> changed (reference)</div>
-            <div className="pl-4">• <span className="text-cyan-400">onSort</span> changed (reference)</div>
-            <div className="pl-4 text-gray-400">• columns: no change</div>
-          </div>
-        </div>
-
-        <Card className="border-yellow-500/50 bg-yellow-500/5">
-          <CardHeader>
-            <CardTitle className="text-lg">Optimization Tip</CardTitle>
-          </CardHeader>
-          <CardContent className="text-muted-foreground">
-            If you see "(reference)" changes, consider:
-            <ul className="list-disc list-inside mt-2 space-y-1">
-              <li>Using <code className="bg-muted px-1 rounded">useMemo</code> for objects/arrays</li>
-              <li>Using <code className="bg-muted px-1 rounded">useCallback</code> for functions</li>
-              <li>Moving constant values outside the component</li>
-            </ul>
-          </CardContent>
-        </Card>
-      </section>
-
-      {/* useLifecycle */}
-      <section className="space-y-4">
-        <h2 className="text-2xl font-semibold" id="uselifecycle">useLifecycle</h2>
-        <p className="text-muted-foreground">
-          Attach custom callbacks to lifecycle events.
-        </p>
-
-        <CodeBlock
-          code={`import { useLifecycle } from 'reactlog';
-
-function TrackedComponent() {
-  useLifecycle('TrackedComponent', {
-    onMount: () => {
-      console.log('Component mounted!');
-      analytics.track('component_view');
-    },
-    onUnmount: () => {
-      console.log('Component unmounted!');
-    },
-    onRender: (renderCount) => {
-      if (renderCount > 10) {
-        console.warn('Too many renders!');
-      }
-    }
-  });
-
-  return <div>Tracked</div>;
-}`}
-          language="tsx"
-        />
-      </section>
-
-      {/* useRenderTime */}
-      <section className="space-y-4">
-        <h2 className="text-2xl font-semibold" id="userendertime">useRenderTime</h2>
-        <p className="text-muted-foreground">
-          Measure how long a component takes to render.
-        </p>
-
-        <CodeBlock
-          code={`import { useRenderTime } from 'reactlog';
-
-function HeavyComponent({ data }) {
-  const { duration, average } = useRenderTime('HeavyComponent');
-
-  // Log if render is slow
   useEffect(() => {
-    if (duration > 16) {
-      console.warn(\`Slow render: \${duration.toFixed(2)}ms\`);
-    }
-  }, [duration]);
+    const changed = prevRoomId.current !== null && prevRoomId.current !== roomId
+    prevRoomId.current = roomId
+    kernel.emit({
+      type: 'effect-run',
+      componentId,
+      componentName: 'ChatRoom',
+      timestamp: Date.now(),
+      effectIndex: 0,
+      dependencies: [roomId],
+      dependenciesChanged: changed ? [0] : [],
+    })
 
-  return (
-    <div>
-      <p>Last render: {duration.toFixed(2)}ms</p>
-      <p>Average: {average.toFixed(2)}ms</p>
-      {/* expensive rendering */}
-    </div>
-  );
-}`}
-          language="tsx"
-        />
-      </section>
+    const connection = connect(roomId)
+    return () => connection.close()
+  }, [kernel, componentId, roomId])
 
-      {/* useEffectLog */}
-      <section className="space-y-4">
-        <h2 className="text-2xl font-semibold" id="useeffectlog">useEffectLog</h2>
-        <p className="text-muted-foreground">
-          Track when effects run and what triggered them.
-        </p>
-
-        <CodeBlock
-          code={`import { useEffectLog } from 'reactlog';
-
-function DataFetcher({ userId }) {
-  const [data, setData] = useState(null);
-
-  useEffectLog(
-    'DataFetcher:fetchUser',
-    () => {
-      fetchUser(userId).then(setData);
-    },
-    [userId]
-  );
-
-  return <div>{data?.name}</div>;
+  return <h1>Room {roomId}</h1>
 }`}
           language="tsx"
         />
@@ -259,69 +164,95 @@ function DataFetcher({ userId }) {
         <div className="space-y-2">
           <h3 className="text-lg font-medium">Console Output</h3>
           <div className="bg-zinc-900 text-zinc-100 p-4 rounded-lg font-mono text-sm">
-            <div><span className="text-green-400">[Effect]</span> DataFetcher:fetchUser triggered</div>
-            <div className="pl-4">Dependencies changed: <span className="text-cyan-400">userId</span></div>
-            <div className="pl-4 text-gray-400">Previous: 123 → Current: 456</div>
+            <div><span className="text-green-400">⬆️ MOUNT</span> ChatRoom | 1 props</div>
+            <div><span className="text-cyan-400">🔄 EFFECT RUN</span> ChatRoom [0] (mount)</div>
+            <div className="text-zinc-500">{"// roomId changes from \"general\" to \"random\""}</div>
+            <div><span className="text-blue-400">🔃 UPDATE</span> ChatRoom (props, render #2)</div>
+            <div><span className="text-orange-400">📦 PROPS</span> ChatRoom (1 change)</div>
+            <div className="pl-4">roomId: "general" → "random"</div>
+            <div><span className="text-cyan-400">🔄 EFFECT RUN</span> ChatRoom [0] (deps changed: [0])</div>
           </div>
         </div>
+
+        <p className="text-muted-foreground">
+          Cleanups are reported the same way with <code className="bg-muted px-1 rounded">type: 'effect-cleanup'</code>,{" "}
+          <code className="bg-muted px-1 rounded">effectIndex</code> and{" "}
+          <code className="bg-muted px-1 rounded">reason: 'unmount' | 'deps-change'</code>. In StrictMode development
+          builds React runs each effect twice on mount, so you will see the run twice.
+        </p>
       </section>
 
-      {/* useDebugValue */}
+      {/* useOptionalLogContext */}
       <section className="space-y-4">
-        <h2 className="text-2xl font-semibold" id="usedebugvalue">useReactLogDebugValue</h2>
+        <h2 className="text-2xl font-semibold" id="useoptionallogcontext">useOptionalLogContext</h2>
         <p className="text-muted-foreground">
-          Enhanced version of React's useDebugValue that also logs to console.
+          Same as <code className="bg-muted px-1 rounded">useLogContext</code> but returns{" "}
+          <code className="bg-muted px-1 rounded">null</code> outside a provider, for components that may be rendered
+          without one.
         </p>
 
         <CodeBlock
-          code={`import { useReactLogDebugValue } from 'reactlog';
+          code={`import { useOptionalLogContext } from '@oxog/reactlog'
 
-function useCustomHook(initialValue) {
-  const [value, setValue] = useState(initialValue);
+export function LogCount() {
+  const kernel = useOptionalLogContext()
+  if (!kernel) return null // rendered outside ReactLogProvider
 
-  // Shows in React DevTools AND console
-  useReactLogDebugValue('useCustomHook', {
-    value,
-    isDefault: value === initialValue
-  });
-
-  return [value, setValue];
+  return <small>{kernel.getLogs().entries.length} log entries</small>
 }`}
           language="tsx"
         />
       </section>
 
-      {/* Hook Combinations */}
+      {/* useLogMetrics */}
       <section className="space-y-4">
-        <h2 className="text-2xl font-semibold" id="combinations">Combining Hooks</h2>
+        <h2 className="text-2xl font-semibold" id="uselogmetrics">useLogMetrics</h2>
         <p className="text-muted-foreground">
-          You can combine multiple hooks for comprehensive debugging.
+          Metrics for a component name, computed from the log store and refreshed when that component logs.
+          Returns <code className="bg-muted px-1 rounded">null</code> until it has logged something. Use it in a
+          different component than the one being measured.
         </p>
 
         <CodeBlock
-          code={`import {
-  useReactLog,
-  useWhyDidYouRender,
-  useRenderTime
-} from 'reactlog';
+          code={`import { useLogMetrics } from '@oxog/reactlog'
 
-function ComplexComponent({ data, config }) {
-  const [state, setState] = useState(initialState);
-
-  // Basic lifecycle logging
-  useReactLog('ComplexComponent');
-
-  // Track why re-renders happen
-  useWhyDidYouRender('ComplexComponent', { data, config, state });
-
-  // Measure render performance
-  const { duration } = useRenderTime('ComplexComponent');
+export function CounterStats() {
+  const metrics = useLogMetrics('Counter')
+  if (!metrics) return <p>Counter has not mounted yet</p>
 
   return (
-    <div>
-      {/* component content */}
-    </div>
-  );
+    <p>
+      Counter: {metrics.renderCount} renders, {metrics.updateCount} updates,
+      mounted: {String(metrics.isCurrentlyMounted)}
+    </p>
+  )
+}`}
+          language="tsx"
+        />
+      </section>
+
+      {/* useAllMetrics */}
+      <section className="space-y-4">
+        <h2 className="text-2xl font-semibold" id="useallmetrics">useAllMetrics</h2>
+        <p className="text-muted-foreground">
+          The same metrics for every component instance in the log store.
+        </p>
+
+        <CodeBlock
+          code={`import { useAllMetrics } from '@oxog/reactlog'
+
+export function MetricsList() {
+  const metrics = useAllMetrics()
+
+  return (
+    <ul>
+      {metrics.map((m) => (
+        <li key={m.componentId}>
+          {m.componentName}: {m.renderCount} renders
+        </li>
+      ))}
+    </ul>
+  )
 }`}
           language="tsx"
         />
@@ -330,11 +261,21 @@ function ComplexComponent({ data, config }) {
           <CardHeader>
             <CardTitle className="text-lg">Production Tip</CardTitle>
           </CardHeader>
-          <CardContent className="text-muted-foreground">
-            Wrap hooks in a development check to exclude them from production:
+          <CardContent className="text-muted-foreground space-y-2">
+            <p>
+              Don't call hooks conditionally (it breaks the rules of hooks). Logging is on by default in the
+              browser, also in production builds; turn it off at the provider instead. When disabled the hooks
+              still run but emit nothing.
+            </p>
             <CodeBlock
-              code={`if (process.env.NODE_ENV === 'development') {
-  useReactLog('MyComponent');
+              code={`import { ReactLogProvider } from '@oxog/reactlog'
+
+export function Root() {
+  return (
+    <ReactLogProvider enabled={process.env.NODE_ENV !== 'production'}>
+      <YourApp />
+    </ReactLogProvider>
+  )
 }`}
               language="tsx"
             />
