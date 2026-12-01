@@ -33,7 +33,13 @@ interface PanelState {
   logs: LogEntry[]
   filter: string
   isPaused: boolean
+  /** Position set by dragging/resizing (replaces the corner position) */
+  offset: { left: number; top: number } | null
 }
+
+/** Smallest size the resize handle allows */
+const MIN_WIDTH = 200
+const MIN_HEIGHT = 120
 
 /**
  * Creates the panel-ui plugin
@@ -59,9 +65,16 @@ export function panelUI(
     logs: [],
     filter: '',
     isPaused: false,
+    offset: null,
   }
 
+  /** Ends the drag or resize in progress (removes its document listeners) */
+  let stopPointerAction: (() => void) | null = null
+
   function getPositionStyles(): Record<string, string> {
+    if (state.offset) {
+      return { left: `${state.offset.left}px`, top: `${state.offset.top}px` }
+    }
     const margin = '10px'
     switch (state.position) {
       case 'top-left':
@@ -179,6 +192,16 @@ export function panelUI(
         margin-right: 8px;
       }
       .reactlog-filter:focus { outline: none; border-color: ${colors.accent}; }
+      .reactlog-resize {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 12px;
+        height: 12px;
+        cursor: nwse-resize;
+        touch-action: none;
+        background: linear-gradient(135deg, transparent 50%, ${colors.border} 50%);
+      }
     `
   }
 
@@ -224,6 +247,105 @@ export function panelUI(
     return entry
   }
 
+  /**
+   * Follows the pointer from a pointerdown until pointerup, calling `onMove`
+   * with the distance moved. Listeners live on the document so the action
+   * continues when the pointer leaves the handle.
+   */
+  function trackPointer(
+    start: PointerEvent,
+    onMove: (dx: number, dy: number) => void
+  ): void {
+    stopPointerAction?.()
+    const startX = start.clientX
+    const startY = start.clientY
+    const move = (e: Event): void => {
+      const pe = e as PointerEvent
+      onMove(pe.clientX - startX, pe.clientY - startY)
+    }
+    const stop = (): void => {
+      document.removeEventListener('pointermove', move)
+      document.removeEventListener('pointerup', stop)
+      document.removeEventListener('pointercancel', stop)
+      if (stopPointerAction === stop) stopPointerAction = null
+    }
+    document.addEventListener('pointermove', move)
+    document.addEventListener('pointerup', stop)
+    document.addEventListener('pointercancel', stop)
+    stopPointerAction = stop
+  }
+
+  /** Current top-left corner of the panel in viewport coordinates */
+  function currentOffset(panel: HTMLElement): { left: number; top: number } {
+    if (state.offset) return { ...state.offset }
+    const rect = panel.getBoundingClientRect()
+    const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 0
+    const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 0
+    const margin = 10
+    // Rects are empty when there is no layout (e.g. jsdom): derive the corner
+    // from the panel size and the viewport instead.
+    const left = rect.width > 0 || rect.left !== 0
+      ? rect.left
+      : state.position.endsWith('left') ? margin : viewportWidth - state.width - margin
+    const top = rect.height > 0 || rect.top !== 0
+      ? rect.top
+      : state.position.startsWith('top') ? margin : viewportHeight - state.height - margin
+    return { left, top }
+  }
+
+  /**
+   * Applies the dragged position and size to the panel element. New log
+   * entries re-render the panel, so the live element is looked up each time.
+   */
+  function applyGeometry(): void {
+    const panel = panelElement?.querySelector<HTMLElement>('.reactlog-panel')
+    if (!panel || !state.offset) return
+    if (state.isOpen) {
+      panel.style.width = `${state.width}px`
+      panel.style.height = `${state.height}px`
+    }
+    panel.style.removeProperty('right')
+    panel.style.removeProperty('bottom')
+    panel.style.left = `${state.offset.left}px`
+    panel.style.top = `${state.offset.top}px`
+  }
+
+  function enableDrag(header: HTMLElement, panel: HTMLElement): void {
+    header.style.cursor = 'move'
+    header.style.touchAction = 'none'
+    header.addEventListener('pointerdown', (e) => {
+      // Buttons and inputs in the header keep working
+      if ((e as MouseEvent).button !== 0 || (e.target as HTMLElement).closest?.('button, input')) return
+      e.preventDefault()
+      const origin = currentOffset(panel)
+      trackPointer(e as PointerEvent, (dx, dy) => {
+        state.offset = { left: origin.left + dx, top: origin.top + dy }
+        applyGeometry()
+      })
+    })
+  }
+
+  function enableResize(panel: HTMLElement): void {
+    const handle = createElement('div', 'reactlog-resize')
+    handle.title = 'Resize'
+    handle.addEventListener('pointerdown', (e) => {
+      if ((e as MouseEvent).button !== 0) return
+      e.preventDefault()
+      e.stopPropagation()
+      // Anchor the top-left corner so the panel grows towards the pointer
+      state.offset = currentOffset(panel)
+      const startWidth = state.width
+      const startHeight = state.height
+      applyGeometry()
+      trackPointer(e as PointerEvent, (dx, dy) => {
+        state.width = Math.max(MIN_WIDTH, startWidth + dx)
+        state.height = Math.max(MIN_HEIGHT, startHeight + dy)
+        applyGeometry()
+      })
+    })
+    panel.appendChild(handle)
+  }
+
   function renderPanel(): void {
     if (!panelElement || !state.isOpen) return
 
@@ -251,7 +373,7 @@ export function panelUI(
 
     // Header
     const header = createElement('div', 'reactlog-header')
-    if (options.draggable) header.style.cursor = 'move'
+    if (options.draggable) enableDrag(header, panel)
 
     const title = createElement('span', 'reactlog-title', 'ReactLog')
 
@@ -330,6 +452,7 @@ export function panelUI(
     panel.appendChild(header)
     panel.appendChild(content)
     panel.appendChild(footer)
+    if (options.resizable) enableResize(panel)
     panelElement.appendChild(panel)
 
     // Scroll to bottom
@@ -445,6 +568,7 @@ export function panelUI(
   }
 
   function teardown(): void {
+    stopPointerAction?.()
     if (unsubscribeLog) {
       unsubscribeLog()
       unsubscribeLog = null
@@ -485,6 +609,7 @@ export function panelUI(
 
     setPosition(position: PanelUIOptions['position']): void {
       state.position = position
+      state.offset = null
       if (state.isOpen) {
         renderPanel()
       } else {

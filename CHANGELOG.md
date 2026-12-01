@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-01
+
+### Fixed
+
+- **errorTracker** now records errors that an error boundary catches while
+  the app first mounts. Optional plugins are installed before the children
+  commit (previously after their `componentDidCatch`, so the console printed
+  the error but `getErrorCount()` stayed 0). `onReady` now also runs before
+  the children's first effects, so it can configure plugins before the first
+  mount events are logged.
+- **useLog**: update events report why the component re-rendered instead of
+  always `props`: `props` when a value passed in `options.props` changed,
+  `state` when `trackState()` reported a change for that commit (from an
+  event handler or from an effect of the same commit), otherwise `parent`.
+  An update whose reason is only known after the component's own effects
+  have run is emitted at the end of that commit (in a microtask), still
+  before the `state-change` event it was caused by.
+- **useLog**: `options.name` was ignored; when given it is the name shown in
+  the logs.
+- **panelUI** and **DebugPanel**: `draggable` and `resizable` now work (they
+  only changed the cursor). Drag the header to move the panel; drag the
+  handle in the bottom-right corner to resize it. A drag no longer toggles
+  `DebugPanel`. `panelUI`'s `setPosition()` moves a dragged panel back to the
+  chosen corner.
+- **fileExporter**: `format` and `includeMetadata` were ignored. The new
+  `export(filename?)` downloads in the configured `format`, and
+  `includeMetadata: false` leaves the `metadata` block out of JSON exports.
+
 ## [1.1.0] - 2026-11-30
 
 ### Fixed

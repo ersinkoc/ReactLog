@@ -52,7 +52,11 @@ export interface UnmountEvent extends BaseEvent {
 }
 
 /**
- * Update reason types
+ * Update reason types. `useLog` reports `props` (a value passed in
+ * `options.props` changed), `state` (trackState() reported a change for the
+ * commit) or `parent` (nothing ReactLog tracks changed: the parent
+ * re-rendered, or untracked state or context changed). `context` and `force`
+ * are for events you emit yourself.
  */
 export type UpdateReason = 'props' | 'state' | 'context' | 'parent' | 'force'
 
@@ -340,6 +344,7 @@ export interface ReactLogOptions {
  * useLog hook options
  */
 export interface UseLogOptions {
+  /** Name shown in the logs instead of the `name` argument */
   name?: string
   /**
    * Current props of the component. When given, they are included in the
@@ -379,7 +384,9 @@ export interface LogProps {
 export interface DebugPanelProps {
   position?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
   shortcut?: string
+  /** Drag the panel by its header (default true) */
   draggable?: boolean
+  /** Show a resize handle in the bottom-right corner (default true) */
   resizable?: boolean
   defaultCollapsed?: boolean
 }
@@ -656,7 +663,9 @@ export interface RenderChainAPI {
 export interface PanelUIOptions {
   position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'
   shortcut: string
+  /** Drag the panel by its header (default true) */
   draggable: boolean
+  /** Show a resize handle in the bottom-right corner (default true) */
   resizable: boolean
   defaultWidth: number
   defaultHeight: number
@@ -681,8 +690,11 @@ export interface PanelUIAPI {
  * File exporter plugin options
  */
 export interface FileExporterOptions {
+  /** Format used by `export()` (default 'json') */
   format: 'json' | 'csv'
+  /** Include the `metadata` block in JSON exports (default true) */
   includeMetadata: boolean
+  /** Indent JSON exports (default true) */
   prettyPrint: boolean
 }
 
@@ -709,6 +721,8 @@ export interface ExportData {
  * File exporter plugin API
  */
 export interface FileExporterAPI {
+  /** Downloads the logs in the configured `format` */
+  export(filename?: string): void
   exportJSON(filename?: string): void
   exportCSV(filename?: string): void
   getExportData(): ExportData

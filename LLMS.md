@@ -1147,8 +1147,8 @@ import { fileExporter } from '@oxog/reactlog/plugins'
 
 ```typescript
 interface FileExporterOptions {
-  format: 'json' | 'csv'     // Default export format
-  includeMetadata: boolean   // Include metadata (default: true)
+  format: 'json' | 'csv'     // Format used by export() (default: 'json')
+  includeMetadata: boolean   // Include the metadata block in JSON exports (default: true)
   prettyPrint: boolean       // Pretty print JSON (default: true)
 }
 ```
@@ -1157,6 +1157,7 @@ interface FileExporterOptions {
 
 ```typescript
 interface FileExporterAPI {
+  export(filename?: string): void      // Download in the configured format
   exportJSON(filename?: string): void  // Download as JSON
   exportCSV(filename?: string): void   // Download as CSV
   getExportData(): ExportData          // Get data without download

@@ -122,8 +122,18 @@ export function fileExporter(
   }
 
   const api: FileExporterAPI = {
+    export(filename?: string): void {
+      if (options.format === 'csv') {
+        api.exportCSV(filename)
+      } else {
+        api.exportJSON(filename)
+      }
+    },
+
     exportJSON(filename?: string): void {
-      const data = getExportDataInternal()
+      const { metadata, ...rest } = getExportDataInternal()
+      // includeMetadata: false leaves out the session metadata block
+      const data = options.includeMetadata ? { metadata, ...rest } : rest
       const jsonStr = options.prettyPrint
         ? safeStringify(data, 2)
         : safeStringify(data)

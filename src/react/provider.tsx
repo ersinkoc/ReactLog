@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactLogProviderProps, Kernel, Plugin } from '../types'
 import { createKernel } from '../kernel'
 import { installCorePlugins } from '../plugins/core'
@@ -23,46 +23,30 @@ export function getGlobalKernel(): Kernel | null {
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 /**
- * ReactLogProvider component
- * Wraps the application and provides the kernel context.
+ * Installs the provider's optional plugins and calls `onReady`.
  *
- * Optional plugins are installed in a (layout) effect rather than during
- * render, so that:
- * - React StrictMode's double render does not install them twice (e.g. two
- *   debug panels in the DOM),
- * - they are uninstalled (panel removed, timers/listeners released) when the
- *   provider unmounts or `enabled` becomes false,
- * - nothing touches the DOM during server rendering.
- * Layout effects run before any child's passive effects, so plugins still
- * receive the first mount events of children.
+ * Rendered as the provider's first child so that its layout effect runs
+ * before any layout-phase work of the children in the same commit: React
+ * commits siblings in order, so error boundaries' `componentDidCatch`,
+ * children's layout effects and all passive effects (where `useLog` emits
+ * mount events) come after it. Plugins therefore see errors caught while
+ * the app first mounts, and `onReady` runs before the children's effects.
  */
-export function ReactLogProvider({
-  children,
-  enabled = typeof window !== 'undefined',
-  plugins = [],
-  options = {},
-  onReady,
-}: ReactLogProviderProps): React.ReactElement {
-  // Plugins are read once, like the kernel itself.
-  const pluginsRef = useRef<Plugin[]>(plugins)
-  const onReadyRef = useRef(onReady)
-  onReadyRef.current = onReady
+function PluginInstaller({
+  kernel,
+  enabled,
+  pluginsRef,
+  onReadyRef,
+  onInstalled,
+}: {
+  kernel: Kernel
+  enabled: boolean
+  pluginsRef: React.MutableRefObject<Plugin[]>
+  onReadyRef: React.MutableRefObject<ReactLogProviderProps['onReady']>
+  onInstalled: () => void
+}): null {
   const readyCalledForRef = useRef<Kernel | null>(null)
-  const [pluginsVersion, setPluginsVersion] = useState(0)
 
-  // Create kernel only once. Core plugins have no side effects outside the
-  // kernel, so creating them during render is safe.
-  const [kernel] = useState(() => {
-    const k = createKernel({
-      enabled,
-      ...(options.maxLogs !== undefined && { maxLogs: options.maxLogs }),
-      ...(options.logLevel !== undefined && { logLevel: options.logLevel }),
-    })
-    installCorePlugins(k)
-    return k
-  })
-
-  // Enable/disable, install/uninstall optional plugins, publish global kernel
   useIsomorphicLayoutEffect(() => {
     globalKernel = kernel
     const installed: string[] = []
@@ -77,7 +61,15 @@ export function ReactLogProvider({
           console.error(`[ReactLog] Failed to register plugin "${plugin.name}":`, error)
         }
       }
-      setPluginsVersion((v) => v + 1)
+      onInstalled()
+
+      // Call onReady once per kernel, after optional plugins are installed.
+      // The callback is read from a ref so an inline arrow function does not
+      // trigger it on every render.
+      if (readyCalledForRef.current !== kernel) {
+        readyCalledForRef.current = kernel
+        onReadyRef.current?.(kernel)
+      }
     } else {
       kernel.disable()
     }
@@ -93,6 +85,49 @@ export function ReactLogProvider({
     }
   }, [enabled, kernel])
 
+  return null
+}
+
+/**
+ * ReactLogProvider component
+ * Wraps the application and provides the kernel context.
+ *
+ * Optional plugins are installed in a layout effect rather than during
+ * render, so that:
+ * - React StrictMode's double render does not install them twice (e.g. two
+ *   debug panels in the DOM),
+ * - they are uninstalled (panel removed, timers/listeners released) when the
+ *   provider unmounts or `enabled` becomes false,
+ * - nothing touches the DOM during server rendering.
+ * The effect belongs to a component rendered before the children, so it runs
+ * before the children's error boundaries and effects in the first commit.
+ */
+export function ReactLogProvider({
+  children,
+  enabled = typeof window !== 'undefined',
+  plugins = [],
+  options = {},
+  onReady,
+}: ReactLogProviderProps): React.ReactElement {
+  // Plugins are read once, like the kernel itself.
+  const pluginsRef = useRef<Plugin[]>(plugins)
+  const onReadyRef = useRef(onReady)
+  onReadyRef.current = onReady
+  const [pluginsVersion, setPluginsVersion] = useState(0)
+  const bumpPluginsVersion = useCallback(() => setPluginsVersion((v) => v + 1), [])
+
+  // Create kernel only once. Core plugins have no side effects outside the
+  // kernel, so creating them during render is safe.
+  const [kernel] = useState(() => {
+    const k = createKernel({
+      enabled,
+      ...(options.maxLogs !== undefined && { maxLogs: options.maxLogs }),
+      ...(options.logLevel !== undefined && { logLevel: options.logLevel }),
+    })
+    installCorePlugins(k)
+    return k
+  })
+
   // Handle options changes
   useEffect(() => {
     const config: Record<string, unknown> = {}
@@ -103,18 +138,16 @@ export function ReactLogProvider({
     }
   }, [options.maxLogs, options.logLevel, kernel])
 
-  // Call onReady once per kernel, after optional plugins are installed.
-  // The callback is read from a ref so an inline arrow function does not
-  // trigger it on every render.
-  useEffect(() => {
-    if (!enabled || readyCalledForRef.current === kernel) return
-    readyCalledForRef.current = kernel
-    onReadyRef.current?.(kernel)
-  }, [enabled, kernel])
-
   return (
     <ReactLogContext.Provider value={kernel}>
       <PluginsVersionContext.Provider value={pluginsVersion}>
+        <PluginInstaller
+          kernel={kernel}
+          enabled={enabled}
+          pluginsRef={pluginsRef}
+          onReadyRef={onReadyRef}
+          onInstalled={bumpPluginsVersion}
+        />
         {children}
       </PluginsVersionContext.Provider>
     </ReactLogContext.Provider>

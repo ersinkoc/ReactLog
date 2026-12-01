@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState, useCallback } from 'react'
+import React, { useContext, useEffect, useRef, useState, useCallback } from 'react'
 import type { DebugPanelProps, LogEntry, PanelUIAPI, Plugin } from '../../types'
 import { useOptionalLogContext, PluginsVersionContext } from '../context'
 
@@ -12,7 +12,7 @@ export function DebugPanel({
   position = 'bottom-right',
   shortcut = 'ctrl+shift+l',
   draggable = true,
-  resizable: _resizable = true,
+  resizable = true,
   defaultCollapsed = false,
 }: DebugPanelProps): React.ReactElement | null {
   const kernel = useOptionalLogContext()
@@ -20,6 +20,17 @@ export function DebugPanel({
   useContext(PluginsVersionContext)
   const [isOpen, setIsOpen] = useState(!defaultCollapsed)
   const [logs, setLogs] = useState<LogEntry[]>([])
+  // Set once the panel is dragged or resized (replaces the corner position)
+  const [offset, setOffset] = useState<{ left: number; top: number } | null>(null)
+  const [size, setSize] = useState<{ width: number; height: number }>({ width: 400, height: 300 })
+  const [resized, setResized] = useState(false)
+  const boxRef = useRef<HTMLDivElement | null>(null)
+  // Ends the drag/resize in progress; also suppresses the toggle click that
+  // follows a drag of the header
+  const stopPointerRef = useRef<(() => void) | null>(null)
+  const draggedRef = useRef(false)
+
+  useEffect(() => () => stopPointerRef.current?.(), [])
 
   // Check if panelUI plugin is available
   const panelPlugin = kernel?.getPlugin<Plugin & { api: PanelUIAPI }>('panel-ui')
@@ -80,8 +91,72 @@ export function DebugPanel({
   }, [kernel])
 
   const handleToggle = useCallback(() => {
+    if (draggedRef.current) {
+      draggedRef.current = false
+      return
+    }
     setIsOpen((prev) => !prev)
   }, [])
+
+  // Follows the pointer from pointerdown to pointerup (document listeners)
+  const trackPointer = useCallback(
+    (start: React.PointerEvent, onMove: (dx: number, dy: number) => void) => {
+      stopPointerRef.current?.()
+      const startX = start.clientX
+      const startY = start.clientY
+      const move = (e: PointerEvent) => onMove(e.clientX - startX, e.clientY - startY)
+      const stop = () => {
+        document.removeEventListener('pointermove', move)
+        document.removeEventListener('pointerup', stop)
+        document.removeEventListener('pointercancel', stop)
+        if (stopPointerRef.current === stop) stopPointerRef.current = null
+      }
+      document.addEventListener('pointermove', move)
+      document.addEventListener('pointerup', stop)
+      document.addEventListener('pointercancel', stop)
+      stopPointerRef.current = stop
+    },
+    []
+  )
+
+  // Top-left corner of the panel in viewport coordinates
+  const currentOffset = (): { left: number; top: number } => {
+    if (offset) return offset
+    const rect = boxRef.current?.getBoundingClientRect()
+    if (rect && (rect.width > 0 || rect.left !== 0 || rect.top !== 0)) {
+      return { left: rect.left, top: rect.top }
+    }
+    // No layout (e.g. jsdom): derive the corner from the viewport
+    const width = isOpen ? size.width : 0
+    const height = isOpen ? size.height : 0
+    return {
+      left: position.endsWith('left') ? 10 : window.innerWidth - width - 10,
+      top: position.startsWith('top') ? 10 : window.innerHeight - height - 10,
+    }
+  }
+
+  const handleDragStart = (e: React.PointerEvent) => {
+    if (!draggable || e.button !== 0 || (e.target as HTMLElement).closest?.('button')) return
+    draggedRef.current = false
+    const origin = currentOffset()
+    trackPointer(e, (dx, dy) => {
+      if (Math.abs(dx) + Math.abs(dy) > 3) draggedRef.current = true
+      setOffset({ left: origin.left + dx, top: origin.top + dy })
+    })
+  }
+
+  const handleResizeStart = (e: React.PointerEvent) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    e.stopPropagation()
+    // Anchor the top-left corner so the panel grows towards the pointer
+    setOffset(currentOffset())
+    const start = size
+    trackPointer(e, (dx, dy) => {
+      setResized(true)
+      setSize({ width: Math.max(200, start.width + dx), height: Math.max(120, start.height + dy) })
+    })
+  }
 
   if (!kernel) {
     return null
@@ -103,11 +178,13 @@ export function DebugPanel({
   // Basic fallback UI (full UI provided by panelUI plugin)
   return (
     <div
+      ref={boxRef}
       style={{
         position: 'fixed',
-        ...positionStyles[position],
-        width: isOpen ? 400 : 'auto',
-        maxHeight: isOpen ? 300 : 'auto',
+        ...(offset ? { left: offset.left, top: offset.top } : positionStyles[position]),
+        width: isOpen ? size.width : 'auto',
+        maxHeight: isOpen ? size.height : 'auto',
+        ...(isOpen && resized && { height: size.height }),
         backgroundColor: '#1a1a1a',
         border: '1px solid #333',
         borderRadius: 8,
@@ -128,7 +205,9 @@ export function DebugPanel({
           justifyContent: 'space-between',
           alignItems: 'center',
           cursor: draggable ? 'move' : 'default',
+          ...(draggable && { touchAction: 'none' as const }),
         }}
+        onPointerDown={handleDragStart}
         onClick={handleToggle}
       >
         <span style={{ color: '#61dafb', fontWeight: 'bold' }}>ReactLog</span>
@@ -158,7 +237,7 @@ export function DebugPanel({
       {isOpen && (
         <div
           style={{
-            maxHeight: 250,
+            maxHeight: size.height - 50,
             overflowY: 'auto',
             padding: 8,
           }}
@@ -188,6 +267,24 @@ export function DebugPanel({
             ))
           )}
         </div>
+      )}
+
+      {isOpen && resizable && (
+        <div
+          data-reactlog-resize=""
+          title="Resize"
+          onPointerDown={handleResizeStart}
+          style={{
+            position: 'absolute',
+            right: 0,
+            bottom: 0,
+            width: 12,
+            height: 12,
+            cursor: 'nwse-resize',
+            touchAction: 'none',
+            background: 'linear-gradient(135deg, transparent 50%, #444 50%)',
+          }}
+        />
       )}
     </div>
   )
