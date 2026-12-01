@@ -11,16 +11,37 @@ interface LogEntry {
   time: string
 }
 
+type Level = "debug" | "info" | "warn" | "error"
+
+const LEVEL_PRIORITY: Record<Level, number> = { debug: 0, info: 1, warn: 2, error: 3 }
+
+// Same rules as the kernel: unmount is "info", the other events here are "debug"
+const EVENT_LEVEL: Record<string, Level> = {
+  mount: "debug",
+  update: "debug",
+  state: "debug",
+  unmount: "info",
+}
+
+// Same format as ReactLog's formatDuration
+function formatDuration(ms: number): string {
+  if (ms < 1) return `${(ms * 1000).toFixed(0)}μs`
+  if (ms < 1000) return `${ms.toFixed(1)}ms`
+  if (ms < 60000) return `${(ms / 1000).toFixed(2)}s`
+  return `${Math.floor(ms / 60000)}m ${((ms % 60000) / 1000).toFixed(1)}s`
+}
+
 export function PlaygroundPage() {
   const [mounted, setMounted] = useState(true)
   const [count, setCount] = useState(0)
   const [renderCount, setRenderCount] = useState(1)
   const [logs, setLogs] = useState<LogEntry[]>([])
   const logIdRef = useRef(0)
+  const mountTimeRef = useRef(0)
 
   const [config, setConfig] = useState({
     enabled: true,
-    logLevel: "debug",
+    logLevel: "debug" as Level,
     maxLogs: 100,
   })
 
@@ -29,62 +50,57 @@ export function PlaygroundPage() {
     timestamp: true,
     showProps: true,
     showState: true,
-    showEffects: true,
   })
 
   const addLog = useCallback((type: string, text: string) => {
     if (!config.enabled) return
-    const time = new Date().toLocaleTimeString("en-US", { hour12: false }) + "." + String(Date.now() % 1000).padStart(3, "0")
+    if (LEVEL_PRIORITY[EVENT_LEVEL[type] ?? "debug"] < LEVEL_PRIORITY[config.logLevel]) return
+    const now = new Date()
+    const time =
+      [now.getHours(), now.getMinutes(), now.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":") +
+      "." +
+      String(now.getMilliseconds()).padStart(3, "0")
     logIdRef.current += 1
     const newId = logIdRef.current
     setLogs((prevLogs) => {
       const newLogs = [...prevLogs, { id: newId, type, text, time }]
       return newLogs.slice(-config.maxLogs)
     })
-  }, [config.enabled, config.maxLogs])
+  }, [config.enabled, config.logLevel, config.maxLogs])
 
   const handleMount = () => {
     setMounted(true)
     setCount(0)
     setRenderCount(1)
-    addLog("mount", "▶ MOUNT Counter")
+    mountTimeRef.current = Date.now()
+    // console-output hides mount lines when showProps is off
     if (consoleOptions.showProps) {
-      addLog("props", "  ├─ Props: { initialValue: 0 }")
+      addLog("mount", "⬆️ MOUNT Counter | 1 props")
     }
-    if (consoleOptions.showEffects) {
-      addLog("effect", "▶ EFFECT Counter [0] ran")
+    if (consoleOptions.showState) {
+      addLog("state", "📊 STATE Counter [0] undefined → 0")
     }
   }
 
   const handleUnmount = () => {
-    if (consoleOptions.showEffects) {
-      addLog("effect", "▶ EFFECT CLEANUP Counter [0] (unmount)")
-    }
-    addLog("unmount", `▶ UNMOUNT Counter (lifetime: ${renderCount * 500}ms)`)
+    const lifetime = mountTimeRef.current ? Date.now() - mountTimeRef.current : 0
+    addLog("unmount", `⬇️ UNMOUNT Counter (lifetime: ${formatDuration(lifetime)})`)
     setMounted(false)
   }
 
-  const increment = () => {
+  const change = (delta: number) => {
     if (!mounted) return
     const prev = count
-    setCount(count + 1)
+    setCount(count + delta)
     setRenderCount(renderCount + 1)
+    addLog("update", `🔃 UPDATE Counter (props, render #${renderCount + 1})`)
     if (consoleOptions.showState) {
-      addLog("state", `▶ STATE Counter [0] ${prev} → ${prev + 1}`)
+      addLog("state", `📊 STATE Counter [0] ${prev} → ${prev + delta}`)
     }
-    addLog("update", `▶ UPDATE Counter (state-change, render #${renderCount + 1})`)
   }
 
-  const decrement = () => {
-    if (!mounted) return
-    const prev = count
-    setCount(count - 1)
-    setRenderCount(renderCount + 1)
-    if (consoleOptions.showState) {
-      addLog("state", `▶ STATE Counter [0] ${prev} → ${prev - 1}`)
-    }
-    addLog("update", `▶ UPDATE Counter (state-change, render #${renderCount + 1})`)
-  }
+  const increment = () => change(1)
+  const decrement = () => change(-1)
 
   const resetDemo = () => {
     setLogs([])
@@ -107,26 +123,34 @@ export function PlaygroundPage() {
     return classes[type] || ""
   }
 
-  const generatedCode = `import { ReactLogProvider } from '@oxog/reactlog'
+  const generatedCode = `import { useLayoutEffect } from 'react'
+import { ReactLogProvider, useLogContext } from '@oxog/reactlog'
+import type { ConsoleOutputAPI, Plugin } from '@oxog/reactlog'
 
-<ReactLogProvider
-  options={{
-    enabled: ${config.enabled},
-    logLevel: '${config.logLevel}',
-    maxLogs: ${config.maxLogs},
-  }}
->
-  <App />
-</ReactLogProvider>
+function ConsoleSettings() {
+  const kernel = useLogContext()
+  useLayoutEffect(() => {
+    kernel.getPlugin<Plugin & { api: ConsoleOutputAPI }>('console-output')?.api.configure({
+      colors: ${consoleOptions.colors},
+      timestamp: ${consoleOptions.timestamp},
+      showProps: ${consoleOptions.showProps},
+      showState: ${consoleOptions.showState},
+    })
+  }, [kernel])
+  return null
+}
 
-// Configure console output
-kernel.getPlugin('console-output')?.api?.configure({
-  colors: ${consoleOptions.colors},
-  timestamp: ${consoleOptions.timestamp},
-  showProps: ${consoleOptions.showProps},
-  showState: ${consoleOptions.showState},
-  showEffects: ${consoleOptions.showEffects},
-})`
+export function Root() {
+  return (
+    <ReactLogProvider
+      enabled={${config.enabled}}
+      options={{ logLevel: '${config.logLevel}', maxLogs: ${config.maxLogs} }}
+    >
+      <ConsoleSettings />
+      <App />
+    </ReactLogProvider>
+  )
+}`
 
   const copyConfig = () => {
     navigator.clipboard.writeText(generatedCode)
@@ -138,7 +162,9 @@ kernel.getPlugin('console-output')?.api?.configure({
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold mb-4">Playground</h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Experiment with ReactLog settings and see the simulated console output in real-time.
+            A simulation of the console output of a Counter that uses{" "}
+            <code>useLog('Counter', {"{"} props: {"{"} initialValue {"}"} {"}"})</code> and reports its
+            state with <code>trackState(0, count)</code>. Change the settings and see how the output changes.
           </p>
         </div>
 
@@ -167,7 +193,7 @@ kernel.getPlugin('console-output')?.api?.configure({
                   <label className="block text-sm font-medium mb-2">Log Level</label>
                   <select
                     value={config.logLevel}
-                    onChange={(e) => setConfig({ ...config, logLevel: e.target.value })}
+                    onChange={(e) => setConfig({ ...config, logLevel: e.target.value as Level })}
                     className="w-full px-3 py-2 rounded-md border border-input bg-background text-sm"
                   >
                     <option value="debug">debug</option>
@@ -177,7 +203,7 @@ kernel.getPlugin('console-output')?.api?.configure({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Max Logs: {config.maxLogs}</label>
+                  <label className="block text-sm font-medium mb-2">Max Logs (kept in memory): {config.maxLogs}</label>
                   <input
                     type="range"
                     min="10"
@@ -204,7 +230,6 @@ kernel.getPlugin('console-output')?.api?.configure({
                   timestamp: "Show Timestamps",
                   showProps: "Show Props",
                   showState: "Show State",
-                  showEffects: "Show Effects",
                 }).map(([key, label]) => (
                   <div key={key} className="flex items-center justify-between">
                     <label className="text-sm">{label}</label>

@@ -21,7 +21,7 @@ const features = [
     icon: GitBranch,
     title: "Lifecycle Tracking",
     description:
-      "Track component mount, update, and unmount events with precise timing and context.",
+      "Mount, update and unmount events for every component that calls useLog, with the render-to-commit duration of each render.",
     color: "text-violet-500",
     bgColor: "bg-violet-500/10",
   },
@@ -29,7 +29,7 @@ const features = [
     icon: Settings2,
     title: "Props Monitoring",
     description:
-      "Deep diff detection for prop changes with previous and next value comparison.",
+      "Pass props to useLog (or use withLog / <Log>) and every change between commits is logged with its previous and next value.",
     color: "text-cyan-500",
     bgColor: "bg-cyan-500/10",
   },
@@ -37,7 +37,7 @@ const features = [
     icon: Database,
     title: "State Tracking",
     description:
-      "Monitor useState changes with hook index identification and value transitions.",
+      "Report state values with trackState(index, value); each change is logged with the hook index and previous → next value.",
     color: "text-amber-500",
     bgColor: "bg-amber-500/10",
   },
@@ -45,7 +45,7 @@ const features = [
     icon: Zap,
     title: "Effect Tracking",
     description:
-      "Track useEffect runs and cleanups with dependency change detection.",
+      "Record effect runs and cleanups as effect-run / effect-cleanup events through the kernel; the effect tracker keeps their history.",
     color: "text-emerald-500",
     bgColor: "bg-emerald-500/10",
   },
@@ -59,41 +59,35 @@ const features = [
   },
   {
     icon: Terminal,
-    title: "Beautiful Output",
+    title: "Console Output",
     description:
-      "Colorized, grouped console output with timestamps and formatted values.",
+      "Styled console lines with icons and timestamps; props diffs are printed as collapsible groups.",
     color: "text-blue-500",
     bgColor: "bg-blue-500/10",
   },
 ]
 
-const exampleCode = `import { ReactLogProvider, useLog } from '@oxog/reactlog'
+const exampleCode = `import { useEffect, useState } from 'react'
+import { ReactLogProvider, useLog } from '@oxog/reactlog'
 
 function App() {
   return (
-    <ReactLogProvider
-      options={{
-        enabled: process.env.NODE_ENV === 'development',
-        logLevel: 'debug',
-      }}
-    >
-      <YourApp />
+    <ReactLogProvider enabled={process.env.NODE_ENV !== 'production'}>
+      <Counter initialValue={0} />
     </ReactLogProvider>
   )
 }
 
 // In any component
-function Counter() {
-  const [count, setCount] = useState(0)
+function Counter({ initialValue }: { initialValue: number }) {
+  const { trackState } = useLog('Counter', { props: { initialValue } })
+  const [count, setCount] = useState(initialValue)
 
-  useLog('Counter', {
-    props: {},
-    state: { count },
-    trackEffects: true,
-  })
+  // Optional: record the state value after each commit
+  useEffect(() => trackState(0, count), [trackState, count])
 
   return (
-    <button onClick={() => setCount(c => c + 1)}>
+    <button onClick={() => setCount((c) => c + 1)}>
       Count: {count}
     </button>
   )
@@ -120,9 +114,9 @@ export function HomePage() {
           </h1>
 
           <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-10">
-            A powerful React lifecycle debugger with micro-kernel plugin
-            architecture. Track props, state, effects, and renders with
-            beautiful console output.
+            A React lifecycle debugger with a micro-kernel plugin
+            architecture. Log mounts, updates, unmounts, props and state
+            changes to the console, or collect them with plugins.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
@@ -156,43 +150,37 @@ export function HomePage() {
             </div>
             <div className="p-4 bg-[#1a1a2e] font-mono text-sm leading-relaxed">
               <div>
-                <span className="console-mount">▶ MOUNT</span> Counter{" "}
+                <span className="console-mount">⬆️ MOUNT</span> Counter{" "}
+                <span className="text-gray-400">| 1 props</span>{" "}
                 <span className="console-time">12:34:56.789</span>
               </div>
-              <div className="ml-4">
-                <span className="console-props">├─ Props:</span> {"{"}
-                initialValue: 0 {"}"}
+              <div>
+                <span className="console-state">📊 STATE</span> Counter [0]{" "}
+                <span className="text-gray-500">undefined</span> →{" "}
+                <span className="text-white">0</span>{" "}
+                <span className="console-time">12:34:56.795</span>
               </div>
               <div className="mt-1">
-                <span className="console-state">▶ STATE</span> Counter [0]{" "}
-                <span className="text-gray-500">0</span> →{" "}
-                <span className="text-white">1</span>{" "}
+                <span className="console-update">🔃 UPDATE</span> Counter{" "}
+                <span className="text-gray-400">(props, render #2)</span>{" "}
                 <span className="console-time">12:34:57.123</span>
               </div>
               <div>
-                <span className="console-update">▶ UPDATE</span> Counter{" "}
-                <span className="text-gray-400">
-                  (state-change, render #2)
-                </span>{" "}
-                <span className="console-time">12:34:57.125</span>
+                <span className="console-state">📊 STATE</span> Counter [0]{" "}
+                <span className="text-gray-500">0</span> →{" "}
+                <span className="text-white">1</span>{" "}
+                <span className="console-time">12:34:57.124</span>
               </div>
               <div className="mt-1">
-                <span className="console-effect">▶ EFFECT</span> Counter [0]{" "}
-                <span className="text-cyan-400">ran</span>{" "}
-                <span className="console-time">12:34:57.130</span>
-              </div>
-              <div className="mt-1">
-                <span className="console-state">▶ STATE</span> Counter [0]{" "}
-                <span className="text-gray-500">1</span> →{" "}
-                <span className="text-white">2</span>{" "}
+                <span className="console-update">🔃 UPDATE</span> Counter{" "}
+                <span className="text-gray-400">(props, render #3)</span>{" "}
                 <span className="console-time">12:34:58.456</span>
               </div>
               <div>
-                <span className="console-update">▶ UPDATE</span> Counter{" "}
-                <span className="text-gray-400">
-                  (state-change, render #3)
-                </span>{" "}
-                <span className="console-time">12:34:58.458</span>
+                <span className="console-state">📊 STATE</span> Counter [0]{" "}
+                <span className="text-gray-500">1</span> →{" "}
+                <span className="text-white">2</span>{" "}
+                <span className="console-time">12:34:58.457</span>
               </div>
             </div>
           </div>
@@ -241,17 +229,17 @@ export function HomePage() {
                 Powerful Debugging
               </h2>
               <p className="text-muted-foreground text-lg mb-8">
-                Wrap your app with ReactLogProvider and start debugging
-                immediately. Configure plugins and filters to match your
-                workflow.
+                Wrap your app with ReactLogProvider and call useLog in the
+                components you want to watch. Add optional plugins when you
+                need more.
               </p>
 
               <ul className="space-y-4">
                 {[
-                  "Zero runtime dependencies - no bloat",
-                  "Tree-shakeable - only include what you use",
-                  "TypeScript-first with full type safety",
-                  "Works with React 17, 18, and 19",
+                  "Zero runtime dependencies (React is a peer dependency)",
+                  "ESM and CommonJS builds, marked side-effect free",
+                  "Written in TypeScript, type definitions included",
+                  "Peer dependency: React 17 or newer; safe to render on the server",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-3">
                     <div className="w-6 h-6 rounded-full bg-green-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -304,11 +292,11 @@ export function HomePage() {
 
                 <div className="space-y-3">
                   {[
-                    { name: "lifecycle-logger", desc: "Mount/unmount tracking" },
-                    { name: "props-tracker", desc: "Props change detection" },
-                    { name: "state-tracker", desc: "State transitions" },
-                    { name: "effect-tracker", desc: "Effect lifecycle" },
-                    { name: "console-output", desc: "Beautiful console logs" },
+                    { name: "lifecycle-logger", desc: "Mount, update and unmount history" },
+                    { name: "props-tracker", desc: "Props diffs from useLog / withLog / <Log>" },
+                    { name: "state-tracker", desc: "State values reported with trackState" },
+                    { name: "effect-tracker", desc: "Effect events you emit" },
+                    { name: "console-output", desc: "Styled console logs" },
                   ].map((plugin) => (
                     <div
                       key={plugin.name}
@@ -341,10 +329,10 @@ export function HomePage() {
 
                 <div className="space-y-3">
                   {[
-                    { name: "renderTimer", desc: "Render performance metrics" },
-                    { name: "renderChain", desc: "Render cascade visualization" },
-                    { name: "contextTracker", desc: "Context change monitoring" },
-                    { name: "errorTracker", desc: "Error boundary integration" },
+                    { name: "renderTimer", desc: "Render duration statistics" },
+                    { name: "renderChain", desc: "Which render followed which" },
+                    { name: "contextTracker", desc: "History of context-change events" },
+                    { name: "errorTracker", desc: "Collects error events" },
                     { name: "panelUI", desc: "Visual debug panel" },
                     { name: "fileExporter", desc: "Export logs to JSON/CSV" },
                     { name: "remoteLogger", desc: "Send logs to remote endpoint" },
@@ -375,8 +363,8 @@ export function HomePage() {
                 Ready to Debug Smarter?
               </h2>
               <p className="text-muted-foreground text-lg mb-8 max-w-xl mx-auto">
-                Start using ReactLog today and gain complete visibility into
-                your React application's behavior.
+                Read the docs to see what ReactLog tracks automatically and
+                what you report yourself.
               </p>
 
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -388,7 +376,7 @@ export function HomePage() {
                 </Button>
                 <Button size="lg" variant="secondary" asChild>
                   <a
-                    href="https://github.com/ersinkoc/reactlog"
+                    href="https://github.com/ersinkoc/ReactLog"
                     target="_blank"
                     rel="noopener noreferrer"
                   >

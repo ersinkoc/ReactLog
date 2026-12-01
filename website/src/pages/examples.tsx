@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CodeBlock } from "@/components/code-block"
 import { Github } from "lucide-react"
@@ -8,121 +7,153 @@ import { Button } from "@/components/ui/button"
 const examples = {
   counter: {
     title: "Basic Counter",
-    description: "A simple counter demonstrating state change tracking and update events.",
-    code: `import { useState } from 'react'
-import { useLog } from '@oxog/reactlog'
+    description: "Props and state tracking: the counter's prop is passed to useLog and its state is reported with trackState.",
+    code: `import { useEffect, useState } from 'react'
+import { ReactLogProvider, useLog } from '@oxog/reactlog'
 
-function Counter({ initialValue = 0 }) {
+function Counter({ initialValue = 0 }: { initialValue?: number }) {
+  const { trackState } = useLog('Counter', { props: { initialValue } })
   const [count, setCount] = useState(initialValue)
 
-  useLog('Counter', {
-    props: { initialValue },
-    state: { count },
-  })
+  useEffect(() => trackState(0, count), [trackState, count])
 
   return (
     <div className="counter">
       <span>{count}</span>
-      <button onClick={() => setCount(c => c + 1)}>+</button>
-      <button onClick={() => setCount(c => c - 1)}>-</button>
-    </div>
-  )
-}`,
-    output: [
-      { type: "mount", text: "▶ MOUNT Counter", time: "12:00:00.000" },
-      { type: "props", text: "  ├─ Props: { initialValue: 0 }", time: "" },
-      { type: "state", text: "▶ STATE Counter [0] 0 → 1", time: "12:00:01.234" },
-      { type: "update", text: "▶ UPDATE Counter (state-change, render #2)", time: "" },
-    ],
-  },
-  todo: {
-    title: "Todo List",
-    description: "Shows state tracking for arrays and child component lifecycle.",
-    code: `function TodoList() {
-  const [todos, setTodos] = useState([])
-  const [input, setInput] = useState('')
-
-  useLog('TodoList', { state: { todos, input } })
-
-  const addTodo = () => {
-    if (input.trim()) {
-      setTodos([...todos, {
-        id: Date.now(),
-        text: input,
-        done: false
-      }])
-      setInput('')
-    }
-  }
-
-  return (
-    <div>
-      <input
-        value={input}
-        onChange={(e) => setInput(e.target.value)}
-        placeholder="Add todo..."
-      />
-      <button onClick={addTodo}>Add</button>
-      {todos.map(todo => (
-        <TodoItem key={todo.id} todo={todo} />
-      ))}
+      <button onClick={() => setCount((c) => c + 1)}>+</button>
+      <button onClick={() => setCount((c) => c - 1)}>-</button>
     </div>
   )
 }
 
-function TodoItem({ todo }) {
-  useLog('TodoItem', { props: { todo } })
-  return <div>{todo.text}</div>
+export function App() {
+  return (
+    <ReactLogProvider>
+      <Counter initialValue={0} />
+    </ReactLogProvider>
+  )
 }`,
+    scenario: "Mount, then click + once",
     output: [
-      { type: "mount", text: "▶ MOUNT TodoList", time: "12:00:00.000" },
-      { type: "state", text: '▶ STATE TodoList [1] "" → "Buy milk"', time: "" },
-      { type: "update", text: "▶ UPDATE TodoList (state-change, render #2)", time: "" },
-      { type: "state", text: "▶ STATE TodoList [0] [] → [{...}]", time: "" },
-      { type: "mount", text: "▶ MOUNT TodoItem", time: "12:00:01.456" },
+      { type: "mount", text: "⬆️ MOUNT Counter | 1 props", time: "12:00:00.000" },
+      { type: "state", text: "📊 STATE Counter [0] undefined → 0", time: "12:00:00.004" },
+      { type: "update", text: "🔃 UPDATE Counter (props, render #2)", time: "12:00:01.234" },
+      { type: "state", text: "📊 STATE Counter [0] 0 → 1", time: "12:00:01.235" },
+    ],
+  },
+  todo: {
+    title: "Todo List",
+    description: "A list component with array state, and child items wrapped with withLog so their props are logged.",
+    code: `import { useEffect, useState } from 'react'
+import { ReactLogProvider, useLog, withLog } from '@oxog/reactlog'
+
+interface Todo {
+  id: number
+  text: string
+}
+
+function TodoItem({ todo }: { todo: Todo }) {
+  return <li>{todo.text}</li>
+}
+
+const LoggedTodoItem = withLog(TodoItem)
+
+function TodoList() {
+  const { trackState } = useLog('TodoList')
+  const [todos, setTodos] = useState<Todo[]>([])
+
+  useEffect(() => trackState(0, todos), [trackState, todos])
+
+  const addTodo = () =>
+    setTodos((prev) => [...prev, { id: prev.length + 1, text: \`Task \${prev.length + 1}\` }])
+
+  return (
+    <div>
+      <button onClick={addTodo}>Add</button>
+      <ul>
+        {todos.map((todo) => (
+          <LoggedTodoItem key={todo.id} todo={todo} />
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+export function App() {
+  return (
+    <ReactLogProvider>
+      <TodoList />
+    </ReactLogProvider>
+  )
+}`,
+    scenario: "Mount, then click Add once",
+    output: [
+      { type: "mount", text: "⬆️ MOUNT TodoList", time: "12:00:00.000" },
+      { type: "state", text: "📊 STATE TodoList [0] undefined → []", time: "12:00:00.003" },
+      { type: "mount", text: "⬆️ MOUNT TodoItem | 1 props", time: "12:00:01.456" },
+      { type: "update", text: "🔃 UPDATE TodoList (props, render #2)", time: "12:00:01.458" },
+      { type: "state", text: '📊 STATE TodoList [0] [] → [{ id: 1, text: "Task 1" }]', time: "12:00:01.458" },
     ],
   },
   async: {
     title: "Async Data Fetching",
-    description: "Effect tracking with data loading states.",
-    code: `function UserProfile({ userId }) {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+    description: "A data-loading effect reported to the effect tracker with kernel.emit, and the result reported as state.",
+    code: `import { useEffect, useRef, useState } from 'react'
+import { ReactLogProvider, useLog, useLogContext } from '@oxog/reactlog'
 
-  useLog('UserProfile', {
-    props: { userId },
-    state: { user, loading, error },
-    trackEffects: true,
-  })
+interface User {
+  name: string
+}
+
+function UserProfile({ userId }: { userId: number }) {
+  const { componentId, trackState } = useLog('UserProfile', { props: { userId } })
+  const kernel = useLogContext()
+  const [user, setUser] = useState<User | null>(null)
+  const prevUserId = useRef<number | null>(null)
+
+  useEffect(() => trackState(0, user), [trackState, user])
 
   useEffect(() => {
-    setLoading(true)
-    setError(null)
+    const changed = prevUserId.current !== null && prevUserId.current !== userId
+    prevUserId.current = userId
+    kernel.emit({
+      type: 'effect-run',
+      componentId,
+      componentName: 'UserProfile',
+      timestamp: Date.now(),
+      effectIndex: 0,
+      dependencies: [userId],
+      dependenciesChanged: changed ? [0] : [],
+    })
 
+    let cancelled = false
     fetch(\`/api/users/\${userId}\`)
-      .then(res => res.json())
-      .then(data => {
-        setUser(data)
-        setLoading(false)
+      .then((res) => res.json() as Promise<User>)
+      .then((data) => {
+        if (!cancelled) setUser(data)
       })
-      .catch(err => {
-        setError(err.message)
-        setLoading(false)
-      })
-  }, [userId])
+    return () => {
+      cancelled = true
+    }
+  }, [kernel, componentId, userId])
 
-  if (loading) return <div>Loading...</div>
-  if (error) return <div>Error: {error}</div>
-  return <div>{user.name}</div>
+  return <div>{user ? user.name : 'Loading...'}</div>
+}
+
+export function App() {
+  return (
+    <ReactLogProvider>
+      <UserProfile userId={123} />
+    </ReactLogProvider>
+  )
 }`,
+    scenario: "Mount; the request resolves with { name: \"Ada\" }",
     output: [
-      { type: "mount", text: "▶ MOUNT UserProfile", time: "12:00:00.000" },
-      { type: "props", text: "  ├─ Props: { userId: 123 }", time: "" },
-      { type: "effect", text: "▶ EFFECT UserProfile [0] ran", time: "" },
-      { type: "state", text: "▶ STATE UserProfile [0] null → { name: 'John', ... }", time: "" },
-      { type: "state", text: "▶ STATE UserProfile [1] true → false", time: "" },
-      { type: "update", text: "▶ UPDATE UserProfile (state-change, render #2)", time: "" },
+      { type: "mount", text: "⬆️ MOUNT UserProfile | 1 props", time: "12:00:00.000" },
+      { type: "state", text: "📊 STATE UserProfile [0] undefined → null", time: "12:00:00.004" },
+      { type: "effect", text: "🔄 EFFECT RUN UserProfile [0] (mount)", time: "12:00:00.004" },
+      { type: "update", text: "🔃 UPDATE UserProfile (props, render #2)", time: "12:00:00.212" },
+      { type: "state", text: '📊 STATE UserProfile [0] null → { name: "Ada" }', time: "12:00:00.213" },
     ],
   },
 }
@@ -148,8 +179,8 @@ export function ExamplesPage() {
         <div className="text-center mb-12">
           <h1 className="text-4xl font-bold mb-4">Examples</h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            See ReactLog in action with these interactive examples. Each example
-            shows the code and the expected console output.
+            Each example shows the code and the console output it produces
+            with the default console output plugin.
           </p>
         </div>
 
@@ -174,7 +205,8 @@ export function ExamplesPage() {
                 <div>
                   <h3 className="text-xl font-semibold mb-2">Console Output</h3>
                   <p className="text-muted-foreground mb-4">
-                    What you'll see in the console:
+                    {example.scenario}. Rendered without StrictMode, which
+                    runs effects twice on mount in development.
                   </p>
 
                   <div className="code-block p-4 font-mono text-sm leading-relaxed">
@@ -196,12 +228,12 @@ export function ExamplesPage() {
         <div className="mt-12 text-center">
           <Button asChild>
             <a
-              href="https://github.com/ersinkoc/reactlog/tree/main/examples"
+              href="https://github.com/ersinkoc/ReactLog"
               target="_blank"
               rel="noopener noreferrer"
             >
               <Github className="w-4 h-4 mr-2" />
-              View More Examples on GitHub
+              View the Source on GitHub
             </a>
           </Button>
         </div>
