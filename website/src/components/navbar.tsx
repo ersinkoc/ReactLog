@@ -64,7 +64,7 @@ export function Navbar() {
 
             <Button variant="ghost" size="icon" asChild>
               <a
-                href="https://github.com/ersinkoc/reactlog"
+                href="https://github.com/ersinkoc/ReactLog"
                 target="_blank"
                 rel="noopener noreferrer"
               >

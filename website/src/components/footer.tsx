@@ -78,7 +78,7 @@ export function Footer() {
               </li>
               <li>
                 <a
-                  href="https://github.com/ersinkoc/reactlog/releases"
+                  href="https://github.com/ersinkoc/ReactLog/blob/main/CHANGELOG.md"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-foreground transition-colors"
@@ -94,7 +94,7 @@ export function Footer() {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
                 <a
-                  href="https://github.com/ersinkoc/reactlog"
+                  href="https://github.com/ersinkoc/ReactLog"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-foreground transition-colors"
@@ -104,7 +104,7 @@ export function Footer() {
               </li>
               <li>
                 <a
-                  href="https://github.com/ersinkoc/reactlog/issues"
+                  href="https://github.com/ersinkoc/ReactLog/issues"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-foreground transition-colors"
@@ -114,12 +114,12 @@ export function Footer() {
               </li>
               <li>
                 <a
-                  href="https://github.com/ersinkoc/reactlog/discussions"
+                  href="https://www.npmjs.com/package/@oxog/reactlog"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-foreground transition-colors"
                 >
-                  Discussions
+                  npm
                 </a>
               </li>
             </ul>

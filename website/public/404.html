@@ -5,11 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ReactLog</title>
     <script>
-      // SPA redirect for GitHub Pages
-      const path = window.location.pathname;
-      const search = window.location.search;
-      const hash = window.location.hash;
-      window.location.replace('/' + '?p=' + encodeURIComponent(path + search + hash));
+      // The site uses hash routing (/#/docs/api). GitHub Pages serves this
+      // page for unknown paths such as /docs/api: send them to the hash route.
+      var path = window.location.pathname.replace(/\/+$/, '');
+      window.location.replace('/#' + (path || '/') + window.location.search);
     </script>
   </head>
   <body>
