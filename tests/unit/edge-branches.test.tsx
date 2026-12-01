@@ -2,7 +2,8 @@
  * Edge-case branches that the AST-aware coverage of vitest 4 reports
  * individually (fallbacks, early returns and implicit else paths).
  */
-import React, { useState } from 'react'
+import type React from 'react'
+import { useState } from 'react'
 import { render, act, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import {
@@ -28,7 +29,7 @@ import { remoteLogger } from '../../src/plugins/optional/remote-logger'
 import { renderChain } from '../../src/plugins/optional/render-chain'
 import { formatComponentName, formatValueWithStyle } from '../../src/utils/format'
 import { MAX_TRACKED_COMPONENTS } from '../../src/utils'
-import type { EventType, Kernel, LogEntry, Plugin } from '../../src/types'
+import type { EventType, Kernel, LogEntry } from '../../src/types'
 
 function entry(componentId: string, type: EventType = 'mount', name = 'C'): LogEntry {
   return {
@@ -114,7 +115,7 @@ describe('Kernel plugin hooks', () => {
   it('emits events that have no plugin hook without calling plugins', () => {
     const kernel = createKernel()
     const onMount = vi.fn()
-    kernel.register({ name: 'p', version: '1', type: 'optional', install() {}, uninstall() {}, hooks: { onMount } } as Plugin)
+    kernel.register({ name: 'p', version: '1', type: 'optional', install() {}, uninstall() {}, hooks: { onMount } })
     kernel.emit({ type: 'log', componentId: 'x', componentName: 'X', timestamp: Date.now() } as never)
     expect(onMount).not.toHaveBeenCalled()
   })
@@ -124,7 +125,7 @@ describe('PluginRegistry without a kernel', () => {
   it('enables a plugin without installing it when no kernel is set', () => {
     const registry = new PluginRegistry()
     const install = vi.fn()
-    registry.register({ name: 'p', version: '1', type: 'optional', install, uninstall() {} } as Plugin)
+    registry.register({ name: 'p', version: '1', type: 'optional', install, uninstall() {} })
     registry.disablePlugin('p')
     registry.enablePlugin('p')
     expect(install).not.toHaveBeenCalled()
@@ -287,7 +288,7 @@ describe('DebugPanel edge cases', () => {
     vi.useFakeTimers()
     let kernel: Kernel | null = null
     render(
-      <ReactLogProvider onReady={(k) => (kernel = k as Kernel)}>
+      <ReactLogProvider onReady={(k) => (kernel = k)}>
         <DebugPanel defaultCollapsed={false} />
       </ReactLogProvider>
     )
@@ -323,7 +324,7 @@ describe('metrics hooks', () => {
       return null
     }
     render(
-      <ReactLogProvider onReady={(k) => (kernel = k as Kernel)}>
+      <ReactLogProvider onReady={(k) => (kernel = k)}>
         <Probe />
       </ReactLogProvider>
     )
@@ -356,7 +357,7 @@ describe('useLog trackState', () => {
       return <span>{value}</span>
     }
     render(
-      <ReactLogProvider onReady={(k) => (kernel = k as Kernel)}>
+      <ReactLogProvider onReady={(k) => (kernel = k)}>
         <C />
       </ReactLogProvider>
     )

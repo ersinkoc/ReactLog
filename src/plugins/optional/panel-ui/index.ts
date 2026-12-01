@@ -318,7 +318,7 @@ export function panelUI(
       if ((e as MouseEvent).button !== 0 || (e.target as HTMLElement).closest?.('button, input')) return
       e.preventDefault()
       const origin = currentOffset(panel)
-      trackPointer(e as PointerEvent, (dx, dy) => {
+      trackPointer(e, (dx, dy) => {
         state.offset = { left: origin.left + dx, top: origin.top + dy }
         applyGeometry()
       })
@@ -337,7 +337,7 @@ export function panelUI(
       const startWidth = state.width
       const startHeight = state.height
       applyGeometry()
-      trackPointer(e as PointerEvent, (dx, dy) => {
+      trackPointer(e, (dx, dy) => {
         state.width = Math.max(MIN_WIDTH, startWidth + dx)
         state.height = Math.max(MIN_HEIGHT, startHeight + dy)
         applyGeometry()
@@ -353,8 +353,8 @@ export function panelUI(
     // typing in it so focus and caret survive the re-render.
     const previousInput = shadowRoot?.activeElement as HTMLInputElement | null | undefined
     const restoreFocus = !!previousInput && previousInput.classList?.contains('reactlog-filter')
-    const selectionStart = restoreFocus ? previousInput!.selectionStart : null
-    const selectionEnd = restoreFocus ? previousInput!.selectionEnd : null
+    const selectionStart = restoreFocus ? previousInput.selectionStart : null
+    const selectionEnd = restoreFocus ? previousInput.selectionEnd : null
 
     // Clear panel
     while (panelElement.firstChild) {
@@ -434,7 +434,7 @@ export function panelUI(
     // Footer
     const footer = createElement('div', 'reactlog-footer')
 
-    const filterInput = createElement('input', 'reactlog-filter') as HTMLInputElement
+    const filterInput = createElement('input', 'reactlog-filter')
     filterInput.type = 'text'
     filterInput.placeholder = 'Filter...'
     filterInput.value = state.filter

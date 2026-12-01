@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from 'vitest'
-import React from 'react'
 import { render, screen } from '@testing-library/react'
 import { ReactLogProvider } from '../../../src/react/provider'
 import { useLogContext, useOptionalLogContext } from '../../../src/react/context'

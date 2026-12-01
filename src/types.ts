@@ -461,7 +461,7 @@ export interface HookState {
   index: number
   type: HookType
   value: unknown
-  prevValue: unknown | null
+  prevValue: unknown
 }
 
 /**

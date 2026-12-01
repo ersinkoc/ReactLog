@@ -429,7 +429,7 @@ describe('1.1.1: drag/resize edge cases', () => {
   it('DebugPanel uses the laid-out position when there is one and keeps it between drags', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       left: 5, top: 7, width: 400, height: 300, right: 405, bottom: 307, x: 5, y: 7, toJSON: () => ({}),
-    } as DOMRect)
+    })
     const { box, header } = renderPanel()
     drag(header, 10, 20)
     expect([box.style.left, box.style.top]).toEqual(['15px', '27px'])
@@ -486,7 +486,7 @@ describe('1.1.1: drag/resize edge cases', () => {
     plugin.api.setPosition('top-right')
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       left: 5, top: 7, width: 400, height: 300, right: 405, bottom: 307, x: 5, y: 7, toJSON: () => ({}),
-    } as DOMRect)
+    })
     header.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true, clientX: 0, clientY: 0, button: 2 }))
     pointer(document, 'pointermove', 50, 50)
     expect(panel().style.left).toBe('')

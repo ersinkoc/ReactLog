@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `typesVersions` for TypeScript projects with `moduleResolution: "node"`
+  (node10), which ignores `exports`: `@oxog/reactlog/plugins` now resolves to
+  its type declarations there.
+
+### Changed
+
+- `@types/react` (`>=17.0.0`) is declared as an optional peer dependency: the
+  type declarations import `react`, so TypeScript users need it. npm does not
+  install optional peers; the runtime is unchanged.
+- Type declarations: `HookState.prevValue` is declared `unknown` instead of
+  `unknown | null` (the same type).
+- Tooling: adopted oxog-standard (ESLint 10 with typescript-eslint type-checked
+  rules, TypeScript 5.9, tsup 8.5, publint and Are The Types Wrong in
+  `test:package`, managed CI and tag-triggered npm Trusted Publishing). Lint
+  fixes in the sources only remove redundant type assertions and turn type-only
+  imports into `import type`; the built JavaScript is unchanged apart from a
+  bundler-internal identifier name.
+
 ## [1.1.1] - 2026-12-01
 
 ### Fixed

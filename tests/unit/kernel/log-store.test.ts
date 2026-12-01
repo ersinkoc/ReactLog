@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { LogStore, createLogStore } from '../../../src/kernel/log-store'
+import { type LogStore, createLogStore } from '../../../src/kernel/log-store'
 import type { LogEntry, MountEvent } from '../../../src/types'
 
 describe('LogStore', () => {

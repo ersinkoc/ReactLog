@@ -3,7 +3,7 @@
  * (remote-logger unload delivery, bounded buffers, render-chain eviction,
  * safe serialization, provider plugin lifecycle).
  */
-import React, { StrictMode, useState } from 'react'
+import { StrictMode, useState } from 'react'
 import { render, act, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ReactLogProvider, DebugPanel, useLog, useAllMetrics, useLogMetrics, getKernel, createKernel } from '../../src'
@@ -20,7 +20,7 @@ function entry(id = 'c1'): LogEntry {
     event: { type: 'mount', componentId: id, componentName: 'C', timestamp: Date.now(), props: {}, initialState: {} },
     level: 'debug',
     formatted: 'MOUNT C',
-  } as LogEntry
+  }
 }
 
 describe('safeStringify', () => {
@@ -181,6 +181,7 @@ describe('remoteLogger delivery', () => {
       endpoint: 'https://x.test/f',
       batchSize: 50,
       transform: () => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- the transform throws a non-Error on purpose
         throw 'not an Error'
       },
       onError,

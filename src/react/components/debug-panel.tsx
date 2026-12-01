@@ -1,4 +1,5 @@
-import React, { useContext, useEffect, useRef, useState, useCallback } from 'react'
+import type React from 'react'
+import { useContext, useEffect, useRef, useState, useCallback } from 'react'
 import type { DebugPanelProps, LogEntry, PanelUIAPI, Plugin } from '../../types'
 import { useOptionalLogContext, PluginsVersionContext } from '../context'
 

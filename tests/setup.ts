@@ -23,7 +23,7 @@ if (typeof window !== 'undefined' && !window.requestIdleCallback) {
 if (typeof window !== 'undefined' && !window.cancelIdleCallback) {
   window.cancelIdleCallback = ((id: number) => {
     clearTimeout(id)
-  }) as typeof window.cancelIdleCallback
+  })
 }
 
 // Suppress console output during tests unless explicitly needed

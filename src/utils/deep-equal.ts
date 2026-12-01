@@ -76,8 +76,8 @@ export function deepEqual(
   // At this point, both are objects
 
   // Check for circular reference
-  if (seen.has(a as object)) {
-    return seen.get(a as object) === b
+  if (seen.has(a)) {
+    return seen.get(a) === b
   }
 
   // Date comparison

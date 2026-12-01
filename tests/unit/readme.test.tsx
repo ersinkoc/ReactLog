@@ -1,7 +1,7 @@
 /**
  * README examples, executed. Keep in sync with README.md.
  */
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { render, fireEvent, act } from '@testing-library/react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { ReactLogProvider, useLog, createPlugin, getLogs, exportLogs, filterLogs, clearLogs } from '../../src'

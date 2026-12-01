@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import React from 'react'
 import { render, screen, act } from '@testing-library/react'
 import { ReactLogProvider } from '../../../src/react/provider'
 import { withLog, createWithLog } from '../../../src/react/hoc/with-log'

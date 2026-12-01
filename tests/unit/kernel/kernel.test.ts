@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { Kernel, createKernel } from '../../../src/kernel/kernel'
+import { type Kernel, createKernel } from '../../../src/kernel/kernel'
 import { createPlugin } from '../../../src/plugin-factory'
 import type { MountEvent, Plugin } from '../../../src/types'
 

@@ -2,7 +2,8 @@
  * Regression tests for defects found during the 1.1.0 hardening pass.
  * Each test failed (or hung) against 1.0.1 and passes after the fix.
  */
-import React, { StrictMode, useState } from 'react'
+import type React from 'react'
+import { StrictMode, useState } from 'react'
 import { render, act, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
@@ -195,7 +196,7 @@ function entry(overrides: Partial<LogEntry> = {}): LogEntry {
     level: 'debug',
     formatted: 'MOUNT C',
     ...overrides,
-  } as LogEntry
+  }
 }
 
 describe('remoteLogger', () => {
@@ -398,7 +399,7 @@ describe('renderTimer', () => {
         reason: 'state',
         renderCount: i,
         renderDuration: 2,
-      } as UpdateEvent)
+      })
     }
     const elapsed = performance.now() - started
     expect(plugin.api.getRenderTime('r2').count).toBeGreaterThanOrEqual(50_000)

@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type React from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactLogProviderProps, Kernel, Plugin } from '../types'
 import { createKernel } from '../kernel'
 import { installCorePlugins } from '../plugins/core'
@@ -134,7 +135,7 @@ export function ReactLogProvider({
     if (options.maxLogs !== undefined) config['maxLogs'] = options.maxLogs
     if (options.logLevel !== undefined) config['logLevel'] = options.logLevel
     if (Object.keys(config).length > 0) {
-      kernel.configure(config as Parameters<typeof kernel.configure>[0])
+      kernel.configure(config)
     }
   }, [options.maxLogs, options.logLevel, kernel])
 

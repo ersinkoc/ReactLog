@@ -239,7 +239,7 @@ export function remoteLogger(
 
     if (canBeacon) {
       try {
-        if (nav!.sendBeacon(options.endpoint, new Blob([body], { type: 'application/json' }))) {
+        if (nav.sendBeacon(options.endpoint, new Blob([body], { type: 'application/json' }))) {
           pendingLogs = []
           clearBatchTimer()
           return

@@ -1,0 +1,11 @@
+{
+  // Type information for linting tests (eslint.config.mjs). The tests are not
+  // type-checked by `npm run typecheck` (they never were: their event fixtures are
+  // deliberately partial), only the sources are.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "vitest/globals", "@testing-library/jest-dom"]
+  },
+  "include": ["src/**/*", "tests/**/*"],
+  "exclude": ["node_modules", "dist", "website", "tests/package"]
+}

@@ -13,9 +13,9 @@ import type {
   PluginHooks,
   LogLevel,
 } from '../types'
-import { EventBus, createEventBus } from './event-bus'
-import { LogStore as LogStoreImpl, createLogStore } from './log-store'
-import { PluginRegistry, createPluginRegistry } from './plugin-registry'
+import { type EventBus, createEventBus } from './event-bus'
+import { type LogStore as LogStoreImpl, createLogStore } from './log-store'
+import { type PluginRegistry, createPluginRegistry } from './plugin-registry'
 import { generateUID, formatValue } from '../utils'
 
 /**

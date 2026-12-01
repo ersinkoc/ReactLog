@@ -39,7 +39,7 @@ export function getTypeName(value: unknown): string {
   if (value instanceof Error) return 'Error'
   if (typeof value === 'function') return 'Function'
   if (typeof value === 'object') {
-    const constructor = (value as object).constructor
+    const constructor = value.constructor
     if (constructor && constructor.name && constructor.name !== 'Object') {
       return constructor.name
     }
@@ -141,6 +141,7 @@ export function formatValue(value: unknown, depth: number = 0): string {
     return `{ ${pairs}${more} }`
   }
   /* c8 ignore start - defensive fallback: unreachable code */
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- every object kind is formatted above
   return String(value)
 }
 /* c8 ignore stop */

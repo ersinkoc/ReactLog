@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { EventBus, createEventBus } from '../../../src/kernel/event-bus'
+import { type EventBus, createEventBus } from '../../../src/kernel/event-bus'
 import type { MountEvent, LogEntry } from '../../../src/types'
 
 describe('EventBus', () => {
