@@ -32,3 +32,4 @@ export {
   pushBounded,
 } from './bounded'
 export { safeStringify } from './safe-json'
+export { matchesComponentName } from './match'

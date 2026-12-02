@@ -49,6 +49,12 @@ export function panelUI(
   userOptions: Partial<PanelUIOptions> = {}
 ): Plugin & { api: PanelUIAPI } {
   const options: PanelUIOptions = { ...DEFAULT_OPTIONS, ...userOptions }
+  // At least one row; NaN, 0, negative or Infinity would disable trimming
+  // (slice(-0) keeps everything) or show nothing, so they use the default.
+  if (!(Number.isFinite(options.maxLogs) && options.maxLogs >= 1)) {
+    options.maxLogs = DEFAULT_OPTIONS.maxLogs
+  }
+  options.maxLogs = Math.floor(options.maxLogs)
 
   let kernel: Kernel | null = null
   let container: HTMLDivElement | null = null

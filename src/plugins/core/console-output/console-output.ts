@@ -12,6 +12,16 @@ import {
   formatTimestampForConsole,
   CONSOLE_STYLES,
 } from './formatters'
+import { matchesComponentName } from '../../../utils'
+
+/**
+ * Turns a format string into the text it prints: drops `%c` style markers and
+ * unescapes `%%`. Plain messages are logged as a single argument, which the
+ * console prints verbatim.
+ */
+function toPlainText(message: string): string {
+  return message.replace(/%([%c])/g, (_match, ch: string) => (ch === '%' ? '%' : ''))
+}
 
 /**
  * Default console output options
@@ -64,11 +74,7 @@ export function consoleOutput(
 
       // Filter by component name
       if (filter.componentName !== undefined) {
-        if (filter.componentName instanceof RegExp) {
-          if (!filter.componentName.test(entry.componentName)) return false
-        } else if (entry.componentName !== filter.componentName) {
-          return false
-        }
+        if (!matchesComponentName(filter.componentName, entry.componentName)) return false
       }
 
       // Filter by event type
@@ -155,11 +161,11 @@ export function consoleOutput(
       }
     } else {
       // Plain text without colors
-      const plainMessage = message.replace(/%c/g, '')
+      const plainMessage = toPlainText(message)
       if ('details' in formatted && formatted.details && formatted.details.length > 0) {
         groupMethod(plainMessage)
         for (const detail of formatted.details) {
-          console.log(detail.message.replace(/%c/g, ''))
+          console.log(toPlainText(detail.message))
         }
         console.groupEnd()
       } else {

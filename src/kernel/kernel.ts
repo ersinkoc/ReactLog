@@ -14,7 +14,7 @@ import type {
   LogLevel,
 } from '../types'
 import { type EventBus, createEventBus } from './event-bus'
-import { type LogStore as LogStoreImpl, createLogStore } from './log-store'
+import { type LogStore as LogStoreImpl, createLogStore, normalizeMaxLogs } from './log-store'
 import { type PluginRegistry, createPluginRegistry } from './plugin-registry'
 import { generateUID, formatValue } from '../utils'
 
@@ -95,6 +95,7 @@ export class Kernel implements IKernel {
 
   constructor(options: KernelOptions = {}) {
     this.options = { ...DEFAULT_OPTIONS, ...options }
+    this.options.maxLogs = normalizeMaxLogs(this.options.maxLogs)
     this._enabled = this.options.enabled
 
     this.eventBus = createEventBus()
@@ -292,8 +293,8 @@ export class Kernel implements IKernel {
       this._enabled = options.enabled
     }
     if (options.maxLogs !== undefined) {
-      this.options.maxLogs = options.maxLogs
-      this.logStore.setMaxLogs(options.maxLogs)
+      this.options.maxLogs = normalizeMaxLogs(options.maxLogs)
+      this.logStore.setMaxLogs(this.options.maxLogs)
     }
     if (options.logLevel !== undefined) {
       this.options.logLevel = options.logLevel

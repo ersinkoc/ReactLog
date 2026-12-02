@@ -5,17 +5,19 @@ import type {
   RemoteLoggerOptions,
   RemoteLoggerAPI,
 } from '../../types'
-import { safeStringify } from '../../utils'
+import { safeStringify, matchesComponentName } from '../../utils'
 
 /**
  * Default options for remote logger
  */
+const DEFAULT_RETRY_ATTEMPTS = 3
+
 const DEFAULT_OPTIONS: Omit<RemoteLoggerOptions, 'endpoint'> = {
   method: 'POST',
   headers: undefined,
   batchSize: 10,
   batchInterval: 5000,
-  retryAttempts: 3,
+  retryAttempts: DEFAULT_RETRY_ATTEMPTS,
   retryDelay: 1000,
   filter: undefined,
   transform: undefined,
@@ -42,12 +44,35 @@ export function remoteLogger(
 ): Plugin & { api: RemoteLoggerAPI } {
   const options: RemoteLoggerOptions = { ...DEFAULT_OPTIONS, ...userOptions }
   const maxBuffer = Math.max(1, options.maxBufferSize ?? 1000)
+  // A non-negative integer; anything else (NaN, negative, fractional,
+  // Infinity) would send nothing or retry forever, so it uses the default.
+  const retryAttempts =
+    Number.isInteger(options.retryAttempts) && options.retryAttempts >= 0
+      ? options.retryAttempts
+      : DEFAULT_RETRY_ATTEMPTS
 
   let pendingLogs: LogEntry[] = []
   let failedLogs: LogEntry[] = []
   let paused = false
   let batchTimer: ReturnType<typeof setTimeout> | null = null
   let unloadListenersAttached = false
+  /** Bumped by uninstall(): sends started before it stop retrying. */
+  let generation = 0
+  /** Pending retry delays, released early by uninstall(). */
+  const retryWaits = new Set<() => void>()
+
+  function waitForRetry(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      const done = (): void => {
+        clearTimeout(timer)
+        retryWaits.delete(done)
+        resolve()
+      }
+      const timer = setTimeout(done, ms)
+      ;(timer as { unref?: () => void }).unref?.()
+      retryWaits.add(done)
+    })
+  }
 
   function trim(list: LogEntry[]): void {
     if (list.length > maxBuffer) {
@@ -70,11 +95,7 @@ export function remoteLogger(
     const filter = options.filter
 
     if (filter.componentName !== undefined) {
-      if (filter.componentName instanceof RegExp) {
-        if (!filter.componentName.test(entry.componentName)) return false
-      } else if (entry.componentName !== filter.componentName) {
-        return false
-      }
+      if (!matchesComponentName(filter.componentName, entry.componentName)) return false
     }
 
     if (filter.eventType !== undefined) {
@@ -110,7 +131,13 @@ export function remoteLogger(
     return safeStringify(payload)
   }
 
-  async function sendLogs(logs: LogEntry[]): Promise<boolean> {
+  /**
+   * Sends a batch with retries. Failed batches are kept for retryFailed()
+   * unless `keepFailures` is false. If the plugin is uninstalled meanwhile,
+   * the send stops: no further attempts, callbacks or kept failures.
+   */
+  async function sendLogs(logs: LogEntry[], keepFailures = true): Promise<boolean> {
+    const sendGeneration = generation
     let body: string
     try {
       body = serialize(logs)
@@ -121,7 +148,7 @@ export function remoteLogger(
     }
 
     let lastError: Error = new Error('remote-logger: no attempt made')
-    const attempts = Math.max(1, options.retryAttempts)
+    const attempts = Math.max(1, retryAttempts)
 
     for (let attempt = 1; attempt <= attempts; attempt++) {
       let response: Response
@@ -138,6 +165,7 @@ export function remoteLogger(
         lastError = error instanceof Error ? error : new Error(String(error))
         response = undefined as unknown as Response
       }
+      if (sendGeneration !== generation) return false
 
       if (response && response.ok) {
         // Outside the retry logic: a throwing callback must not resend
@@ -150,31 +178,34 @@ export function remoteLogger(
       }
 
       if (attempt < attempts) {
-        await new Promise((resolve) => setTimeout(resolve, options.retryDelay * attempt))
+        await waitForRetry(options.retryDelay * attempt)
+        if (sendGeneration !== generation) return false
       }
     }
 
     safeCall(options.onError, lastError, 'onError')
-    failedLogs.push(...logs)
-    trim(failedLogs)
+    if (keepFailures) {
+      failedLogs.push(...logs)
+      trim(failedLogs)
+    }
     return false
   }
 
-  async function flushInternal(): Promise<void> {
+  async function flushInternal(keepFailures = true): Promise<void> {
     if (pendingLogs.length === 0) return
 
     const logsToSend = pendingLogs
     pendingLogs = []
 
-    await sendLogs(logsToSend)
+    await sendLogs(logsToSend, keepFailures)
   }
 
   /**
    * Fire-and-forget flush that can never produce an unhandled rejection
    */
-  function flushInBackground(): void {
+  function flushInBackground(keepFailures = true): void {
     /* c8 ignore next - sendLogs handles its own errors; defensive only */
-    flushInternal().catch((error: unknown) => {
+    flushInternal(keepFailures).catch((error: unknown) => {
       console.error('[ReactLog] remote-logger flush failed:', error)
     })
   }
@@ -337,9 +368,13 @@ export function remoteLogger(
     uninstall(): void {
       clearBatchTimer()
       detachUnloadListeners()
-      // Try to flush remaining logs
+      // Sends still in flight become no-ops: no more retries, no failed logs.
+      generation++
+      for (const release of Array.from(retryWaits)) release()
+      // Last best-effort delivery of what is pending; a failure is reported
+      // through onError but not kept, the plugin is gone.
       if (pendingLogs.length > 0) {
-        flushInBackground()
+        flushInBackground(false)
       }
       pendingLogs = []
       failedLogs = []

@@ -517,3 +517,110 @@ describe('exportLogs', () => {
     expect(json).toContain('[Circular]')
   })
 })
+
+describe('foundation gaps (1.2.x audit)', () => {
+  const logEntry = (i: number): LogEntry => ({
+    id: String(i),
+    timestamp: i,
+    componentId: 'c',
+    componentName: 'C',
+    event: { type: 'mount' } as MountEvent,
+    level: 'debug',
+    formatted: 'x',
+  })
+  const noKernel = {} as Kernel
+  const offline = () => vi.fn(() => Promise.reject(new Error('offline')))
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('remoteLogger: invalid retryAttempts use the default of 3', async () => {
+    for (const [retryAttempts, expected] of [[0, 1], [5, 5], [Number.NaN, 3], [-1, 3], [2.5, 3], [Infinity, 3]] as const) {
+      const fetchMock = offline()
+      vi.stubGlobal('fetch', fetchMock)
+      const plugin = remoteLogger({ endpoint: 'https://example.invalid', retryAttempts, retryDelay: 0, batchSize: 100, flushOnUnload: false, onError: () => {} })
+      plugin.install(noKernel)
+      plugin.hooks?.onLog?.(logEntry(1))
+      await plugin.api.flush()
+      expect(fetchMock).toHaveBeenCalledTimes(expected)
+      plugin.uninstall()
+    }
+  })
+
+  it('remoteLogger: a send in flight at uninstall stops retrying and keeps nothing', async () => {
+    let rejectFirst!: (error: Error) => void
+    const fetchMock = vi
+      .fn()
+      .mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectFirst = reject }))
+      .mockImplementation(() => Promise.reject(new Error('offline')))
+    vi.stubGlobal('fetch', fetchMock)
+    const onError = vi.fn()
+    const plugin = remoteLogger({ endpoint: 'https://example.invalid', retryAttempts: 3, retryDelay: 0, batchSize: 100, flushOnUnload: false, onError })
+    plugin.install(noKernel)
+    plugin.hooks?.onLog?.(logEntry(1))
+    const flushing = plugin.api.flush()
+    plugin.uninstall()
+    rejectFirst(new Error('offline'))
+    await flushing
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(onError).not.toHaveBeenCalled()
+    expect(plugin.api.getFailedCount()).toBe(0)
+
+    // a long retry delay is released by uninstall instead of keeping a timer
+    const slow = offline()
+    vi.stubGlobal('fetch', slow)
+    const again = remoteLogger({ endpoint: 'https://example.invalid', retryAttempts: 3, retryDelay: 600000, batchSize: 100, flushOnUnload: false })
+    again.install(noKernel)
+    again.hooks?.onLog?.(logEntry(2))
+    const pending = again.api.flush()
+    await vi.waitFor(() => expect(slow).toHaveBeenCalledTimes(1))
+    again.uninstall()
+    await pending
+    expect(slow).toHaveBeenCalledTimes(1)
+    expect(again.api.getFailedCount()).toBe(0)
+  })
+
+  it('remoteLogger: the final flush on uninstall reports a failure but does not keep it', async () => {
+    const fetchMock = offline()
+    vi.stubGlobal('fetch', fetchMock)
+    const onError = vi.fn()
+    const plugin = remoteLogger({ endpoint: 'https://example.invalid', retryAttempts: 1, batchSize: 100, flushOnUnload: false, onError })
+    plugin.install(noKernel)
+    plugin.hooks?.onLog?.(logEntry(1))
+    plugin.uninstall()
+    plugin.install(noKernel)
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledTimes(1))
+    expect(plugin.api.getFailedCount()).toBe(0)
+    plugin.uninstall()
+  })
+
+  it('maxLogs: invalid values fall back to the default and trimming stays active', () => {
+    const mount = (i: number): MountEvent => ({ type: 'mount', componentId: `c${i}`, componentName: 'C', timestamp: i, props: {}, initialState: {} })
+    for (const maxLogs of [Number.NaN, -5, Infinity]) {
+      const kernel = createKernel({ maxLogs })
+      for (let i = 0; i < 1100; i++) kernel.emit(mount(i))
+      expect(kernel.getOptions().maxLogs).toBe(1000)
+      expect(kernel.getLogs().entries).toHaveLength(1000)
+      kernel.configure({ maxLogs: 10 })
+      kernel.configure({ maxLogs })
+      expect(kernel.getOptions().maxLogs).toBe(1000)
+    }
+    const zero = createKernel({ maxLogs: 0 })
+    zero.emit(mount(1))
+    expect(zero.getLogs().entries).toHaveLength(0)
+
+    for (const maxLogs of [Number.NaN, 0, -5]) {
+      const kernel = createKernel()
+      const panel = panelUI({ maxLogs, defaultCollapsed: true })
+      kernel.register(panel)
+      for (let i = 0; i < 600; i++) kernel.emit(mount(i))
+      panel.api.open()
+      const host = document.body.lastElementChild!
+      const root = (host.shadowRoot ?? host) as ParentNode
+      expect(root.querySelectorAll('.reactlog-entry')).toHaveLength(500)
+      kernel.destroy()
+      document.body.innerHTML = ''
+    }
+  })
+})

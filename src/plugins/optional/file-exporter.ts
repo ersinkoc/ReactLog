@@ -106,16 +106,27 @@ export function fileExporter(
     URL.revokeObjectURL(url)
   }
 
+  /**
+   * Makes a text value safe for a CSV cell: a leading `=`, `+`, `-`, `@`, tab
+   * or carriage return would make spreadsheets evaluate it as a formula, so
+   * such values get a `'` prefix (OWASP CSV injection). The cell is then quoted
+   * when it contains a comma, quote or line break (RFC 4180).
+   */
+  function csvField(value: string, alwaysQuote = false): string {
+    const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
+    return alwaysQuote || /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
+  }
+
   function logsToCSV(entries: LogEntry[]): string {
     const headers = ['id', 'timestamp', 'componentId', 'componentName', 'eventType', 'level', 'formatted']
     const rows = entries.map((entry) => [
-      entry.id,
+      csvField(entry.id),
       new Date(entry.timestamp).toISOString(),
-      entry.componentId,
-      entry.componentName,
+      csvField(entry.componentId),
+      csvField(entry.componentName),
       entry.event.type,
       entry.level,
-      `"${entry.formatted.replace(/"/g, '""')}"`,
+      csvField(entry.formatted, true),
     ])
 
     return [headers.join(','), ...rows.map((row) => row.join(','))].join('\n')

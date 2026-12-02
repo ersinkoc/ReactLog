@@ -1210,7 +1210,7 @@ interface RemoteLoggerOptions {
   headers?: Record<string, string>  // Additional headers
   batchSize: number          // Logs per batch (default: 10)
   batchInterval: number      // Batch interval ms (default: 5000)
-  retryAttempts: number      // Retry count (default: 3)
+  retryAttempts: number      // Attempts per batch, non-negative integer (default: 3)
   retryDelay: number         // Retry delay ms (default: 1000)
   filter?: LogFilter         // Filter which logs to send
   transform?: (entry: LogEntry) => unknown  // Transform before sending

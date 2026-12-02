@@ -208,4 +208,83 @@ describe('fileExporter plugin', () => {
     const data = plugin.api.getExportData()
     expect(data.metadata.totalLogs).toBe(0)
   })
+
+  it('quotes CSV fields that contain commas, quotes or line breaks', () => {
+    const names = ['Card, compact', 'Say "hi"', 'Multi\nline', 'Plain']
+    const entries = names.map((componentName, i) => ({
+      id: `log-${i}`,
+      timestamp: 1700000000000,
+      componentId: `c${i}`,
+      componentName,
+      event: { type: 'mount' },
+      level: 'info',
+      formatted: `MOUNT ${componentName}`,
+    }))
+    vi.mocked(mockKernel.getLogs).mockReturnValue({
+      entries,
+      byComponent: new Map(),
+      startTime: 1700000000000,
+    } as unknown as ReturnType<Kernel['getLogs']>)
+    let csv = ''
+    const OriginalBlob = global.Blob
+    global.Blob = class {
+      constructor(parts: string[]) {
+        csv = parts.join('')
+      }
+    } as unknown as typeof Blob
+    try {
+      const plugin = fileExporter()
+      plugin.install(mockKernel)
+      plugin.api.exportCSV()
+    } finally {
+      global.Blob = OriginalBlob
+    }
+    const lines = csv.split('\n')
+    expect(lines[1]).toBe('log-0,2023-11-14T22:13:20.000Z,c0,"Card, compact",mount,info,"MOUNT Card, compact"')
+    expect(lines[2]).toBe('log-1,2023-11-14T22:13:20.000Z,c1,"Say ""hi""",mount,info,"MOUNT Say ""hi"""')
+    expect(lines[3]).toBe('log-2,2023-11-14T22:13:20.000Z,c2,"Multi')
+    expect(lines[4]).toBe('line",mount,info,"MOUNT Multi')
+    expect(lines[6]).toBe('log-3,2023-11-14T22:13:20.000Z,c3,Plain,mount,info,"MOUNT Plain"')
+  })
+
+  it('neutralises CSV cells that would start a spreadsheet formula', () => {
+    const names = ['=1+1', '+x', '-a,b', '@a', '\tt', ' =ok', 'a=b']
+    vi.mocked(mockKernel.getLogs).mockReturnValue({
+      entries: names.map((componentName, i) => ({
+        id: `log-${i}`,
+        timestamp: 1700000000000,
+        componentId: `c${i}`,
+        componentName,
+        event: { type: 'mount' },
+        level: 'info',
+        formatted: i === 0 ? '=HYPERLINK()' : 'x',
+      })),
+      byComponent: new Map(),
+      startTime: 1700000000000,
+    } as unknown as ReturnType<Kernel['getLogs']>)
+    let csv = ''
+    const OriginalBlob = global.Blob
+    global.Blob = class {
+      constructor(parts: string[]) {
+        csv = parts.join('')
+      }
+    } as unknown as typeof Blob
+    try {
+      const plugin = fileExporter()
+      plugin.install(mockKernel)
+      plugin.api.exportCSV()
+    } finally {
+      global.Blob = OriginalBlob
+    }
+    const cells = csv.split('\n').slice(1).map((line) => line.split(',2023-11-14T22:13:20.000Z,')[1])
+    expect(cells).toEqual([
+      `c0,'=1+1,mount,info,"'=HYPERLINK()"`,
+      `c1,'+x,mount,info,"x"`,
+      `c2,"'-a,b",mount,info,"x"`,
+      `c3,'@a,mount,info,"x"`,
+      `c4,'\tt,mount,info,"x"`,
+      `c5, =ok,mount,info,"x"`,
+      `c6,a=b,mount,info,"x"`,
+    ])
+  })
 })

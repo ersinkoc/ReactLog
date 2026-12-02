@@ -9,7 +9,20 @@ import type {
   ContextChangeEvent,
   ErrorEvent,
 } from '../../../types'
-import { formatValue, formatDuration } from '../../../utils'
+import { formatValue as formatRawValue, formatDuration } from '../../../utils'
+
+/**
+ * Escapes `%` in text that ends up in a console format string: console.log
+ * treats `%s`, `%o`, `%c`, ... in its first argument as substitutions, so a
+ * value such as "50%off" would consume the style arguments and garble the line.
+ */
+function esc(text: string | number): string {
+  return String(text).replace(/%/g, '%%')
+}
+
+function formatValue(value: unknown): string {
+  return esc(formatRawValue(value))
+}
 
 /**
  * Console style constants
@@ -63,7 +76,7 @@ export function formatMountEvent(event: MountEvent): { message: string; args: un
   }
 
   return {
-    message: `%c${icon} MOUNT%c ${event.componentName}${details}`,
+    message: `%c${icon} MOUNT%c ${esc(event.componentName)}${details}`,
     args: [CONSOLE_STYLES.mount, CONSOLE_STYLES.componentName],
   }
 }
@@ -76,7 +89,7 @@ export function formatUnmountEvent(event: UnmountEvent): { message: string; args
   const lifetime = formatDuration(event.lifetime)
 
   return {
-    message: `%c${icon} UNMOUNT%c ${event.componentName} %c(lifetime: ${lifetime})`,
+    message: `%c${icon} UNMOUNT%c ${esc(event.componentName)} %c(lifetime: ${lifetime})`,
     args: [CONSOLE_STYLES.unmount, CONSOLE_STYLES.componentName, CONSOLE_STYLES.timestamp],
   }
 }
@@ -88,7 +101,7 @@ export function formatUpdateEvent(event: UpdateEvent): { message: string; args: 
   const icon = CONSOLE_STYLES.icons.update
 
   return {
-    message: `%c${icon} UPDATE%c ${event.componentName} %c(${event.reason}, render #${event.renderCount})`,
+    message: `%c${icon} UPDATE%c ${esc(event.componentName)} %c(${event.reason}, render #${event.renderCount})`,
     args: [CONSOLE_STYLES.update, CONSOLE_STYLES.componentName, CONSOLE_STYLES.timestamp],
   }
 }
@@ -108,13 +121,13 @@ export function formatPropsChangeEvent(event: PropsChangeEvent): {
     const prevStr = formatValue(change.prevValue)
     const nextStr = formatValue(change.nextValue)
     return {
-      message: `  %c${change.key}:%c ${prevStr} %c\u2192%c ${nextStr}`,
+      message: `  %c${esc(change.key)}:%c ${prevStr} %c\u2192%c ${nextStr}`,
       args: [CONSOLE_STYLES.label, CONSOLE_STYLES.unchanged, CONSOLE_STYLES.changed, CONSOLE_STYLES.value],
     }
   })
 
   return {
-    message: `%c${icon} PROPS%c ${event.componentName} %c(${changeCount} change${changeCount !== 1 ? 's' : ''})`,
+    message: `%c${icon} PROPS%c ${esc(event.componentName)} %c(${changeCount} change${changeCount !== 1 ? 's' : ''})`,
     args: [CONSOLE_STYLES.props, CONSOLE_STYLES.componentName, CONSOLE_STYLES.timestamp],
     details,
   }
@@ -129,7 +142,7 @@ export function formatStateChangeEvent(event: StateChangeEvent): { message: stri
   const nextStr = formatValue(event.nextState)
 
   return {
-    message: `%c${icon} STATE%c ${event.componentName} %c[${event.hookIndex}]%c ${prevStr} \u2192 ${nextStr}`,
+    message: `%c${icon} STATE%c ${esc(event.componentName)} %c[${event.hookIndex}]%c ${prevStr} \u2192 ${nextStr}`,
     args: [
       CONSOLE_STYLES.state,
       CONSOLE_STYLES.componentName,
@@ -148,11 +161,11 @@ export function formatEffectRunEvent(event: EffectRunEvent): { message: string; 
 
   let reason = 'mount'
   if (!isMount && event.dependenciesChanged.length > 0) {
-    reason = `deps changed: [${event.dependenciesChanged.join(', ')}]`
+    reason = `deps changed: [${esc(event.dependenciesChanged.join(', '))}]`
   }
 
   return {
-    message: `%c${icon} EFFECT RUN%c ${event.componentName} %c[${event.effectIndex}] (${reason})`,
+    message: `%c${icon} EFFECT RUN%c ${esc(event.componentName)} %c[${event.effectIndex}] (${reason})`,
     args: [CONSOLE_STYLES.effect, CONSOLE_STYLES.componentName, CONSOLE_STYLES.timestamp],
   }
 }
@@ -167,7 +180,7 @@ export function formatEffectCleanupEvent(event: EffectCleanupEvent): {
   const icon = CONSOLE_STYLES.icons.effectCleanup
 
   return {
-    message: `%c${icon} EFFECT CLEANUP%c ${event.componentName} %c[${event.effectIndex}] (${event.reason})`,
+    message: `%c${icon} EFFECT CLEANUP%c ${esc(event.componentName)} %c[${event.effectIndex}] (${event.reason})`,
     args: [CONSOLE_STYLES.effect, CONSOLE_STYLES.componentName, CONSOLE_STYLES.timestamp],
   }
 }
@@ -184,7 +197,7 @@ export function formatContextChangeEvent(event: ContextChangeEvent): {
   const nextStr = formatValue(event.nextValue)
 
   return {
-    message: `%c${icon} CONTEXT%c ${event.componentName} %c${event.contextName}:%c ${prevStr} \u2192 ${nextStr}`,
+    message: `%c${icon} CONTEXT%c ${esc(event.componentName)} %c${esc(event.contextName)}:%c ${prevStr} \u2192 ${nextStr}`,
     args: [
       CONSOLE_STYLES.context,
       CONSOLE_STYLES.componentName,
@@ -202,7 +215,7 @@ export function formatErrorEvent(event: ErrorEvent): { message: string; args: un
   const recoveredText = event.recovered ? ' (recovered)' : ''
 
   return {
-    message: `%c${icon} ERROR%c ${event.componentName}%c: ${event.error.message}${recoveredText}`,
+    message: `%c${icon} ERROR%c ${esc(event.componentName)}%c: ${esc(event.error.message)}${recoveredText}`,
     args: [CONSOLE_STYLES.error, CONSOLE_STYLES.componentName, CONSOLE_STYLES.value],
   }
 }

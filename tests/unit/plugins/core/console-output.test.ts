@@ -1,3 +1,4 @@
+import { format } from 'node:util'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { consoleOutput } from '../../../../src/plugins/core/console-output'
 import type { Kernel, LogEntry } from '../../../../src/types'
@@ -754,6 +755,46 @@ describe('consoleOutput plugin', () => {
         plugin.hooks?.onLog?.(entry)
         expect(consoleSpy.log).not.toHaveBeenCalled()
       })
+    })
+  })
+
+  describe('regressions', () => {
+    const entryFor = (event: Record<string, unknown>): LogEntry =>
+      ({
+        id: 'log-1',
+        timestamp: 0,
+        componentId: 'c',
+        componentName: String(event['componentName']),
+        event: { componentId: 'c', timestamp: 0, ...event },
+        level: 'debug',
+        formatted: '',
+      }) as unknown as LogEntry
+
+    it('applies a global RegExp component filter to every entry', () => {
+      const p = consoleOutput({ filter: { componentName: /User/g }, timestamp: false })
+      p.install(mockKernel)
+      for (let i = 0; i < 4; i++) {
+        p.hooks?.onLog?.(entryFor({ type: 'update', componentName: 'UserCard', reason: 'parent', renderCount: 2 }))
+      }
+      expect(consoleSpy.log).toHaveBeenCalledTimes(4)
+    })
+
+    it('prints % sequences in names and values verbatim', () => {
+      for (const colors of [true, false]) {
+        consoleSpy.log.mockClear()
+        const p = consoleOutput({ colors })
+        p.install(mockKernel)
+        p.hooks?.onLog?.(
+          entryFor({ type: 'state-change', componentName: 'A%sB', hookIndex: 0, hookType: 'useState', prevState: '50%off', nextState: '100%%' })
+        )
+        // console.log applies printf-style substitution when given more than
+        // one argument (util.format in Node, the Console Formatter in browsers)
+        const args = consoleSpy.log.mock.calls[0] as [string, ...unknown[]]
+        const text = args.length > 1 ? format(...args) : args[0]
+        expect(text).toContain('A%sB')
+        expect(text).toContain('"50%off" → "100%%"')
+        expect(text).not.toContain('color:')
+      }
     })
   })
 })

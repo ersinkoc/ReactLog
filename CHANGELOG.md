@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Global/sticky RegExp filters**: a `componentName` filter such as `/User/g`
+  matched only every other entry, because `RegExp.test` resumes from the
+  pattern's `lastIndex`. `filterLogs`, the console-output filter and the
+  remote-logger filter now reset it, so `g`/`y` patterns match like plain ones.
+- **Console output with `%` in data**: component names, state/props/context
+  values and error messages containing `%s`, `%o`, `%c`, ... were read by the
+  console as format substitutions, which printed the style strings inline
+  (e.g. `"50'color: #888; font-size: 0.9em'ff"` for `"50%off"`). Such text is
+  now printed verbatim, with and without `colors`.
+- **CSV export**: component names (and ids) containing a comma, double quote or
+  line break were written unquoted, shifting columns or splitting the row. They
+  are now quoted per RFC 4180; ordinary values are unchanged.
+- **CSV formula injection**: cells starting with `=`, `+`, `-`, `@`, a tab or a
+  carriage return were opened as formulas by spreadsheet applications. Such
+  cells are now prefixed with `'` (OWASP CSV injection guidance).
+- **remote-logger `retryAttempts`**: `NaN` sent nothing, `Infinity` retried
+  forever, and negative or fractional values changed the number of attempts.
+  Values other than a non-negative integer now use the default of 3.
+- **remote-logger after `uninstall()`**: a send that was still retrying kept
+  retrying and stored its batch in the failed-log buffer of the uninstalled
+  plugin (and kept its retry timer alive). In-flight sends now stop at
+  uninstall without further attempts, callbacks or stored failures; the final
+  best-effort flush of pending logs reports a failure through `onError` but no
+  longer stores it.
+- **`maxLogs`**: `NaN` and `Infinity` disabled log trimming, and a negative value
+  dropped every log. Such values now use the default of 1000 (kernel,
+  `ReactLogProvider` options, `configure()`); the panel UI's `maxLogs` falls
+  back to 500 when it is not at least 1 (`0` and `NaN` showed every log).
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

@@ -382,4 +382,17 @@ describe('remoteLogger plugin', () => {
     // Should have attempted 3 times
     expect(mockFetch).toHaveBeenCalledTimes(3)
   })
+
+  it('applies a global RegExp component filter to every entry', () => {
+    const plugin = remoteLogger({
+      endpoint: 'https://api.example.com/logs',
+      batchSize: 100,
+      flushOnUnload: false,
+      filter: { componentName: /Test/g },
+    })
+    plugin.install(mockKernel)
+    for (let i = 0; i < 4; i++) plugin.hooks?.onLog?.(createLogEntry({ id: `log-${i}` }))
+    expect(plugin.api.getPendingCount()).toBe(4)
+    plugin.uninstall()
+  })
 })

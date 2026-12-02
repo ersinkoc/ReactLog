@@ -1,9 +1,18 @@
 import type { EventType, LogEntry, LogFilter, LogStore as ILogStore } from '../types'
+import { matchesComponentName } from '../utils/match'
 
 /**
  * Default maximum number of logs to store
  */
 const DEFAULT_MAX_LOGS = 1000
+
+/**
+ * A usable log limit: a finite number >= 0 (rounded down). Anything else
+ * (NaN, negative, Infinity) uses the default, so trimming is never disabled.
+ */
+export function normalizeMaxLogs(max: unknown): number {
+  return typeof max === 'number' && Number.isFinite(max) && max >= 0 ? Math.floor(max) : DEFAULT_MAX_LOGS
+}
 
 /**
  * LogStore manages the storage and retrieval of log entries
@@ -19,7 +28,7 @@ export class LogStore implements ILogStore {
   private maxLogs: number
 
   constructor(maxLogs: number = DEFAULT_MAX_LOGS) {
-    this.maxLogs = maxLogs
+    this.maxLogs = normalizeMaxLogs(maxLogs)
     this.startTime = Date.now()
   }
 
@@ -128,13 +137,8 @@ export class LogStore implements ILogStore {
 
     // Filter by component name
     if (filter.componentName !== undefined) {
-      if (filter.componentName instanceof RegExp) {
-        const regex = filter.componentName
-        result = result.filter((entry) => regex.test(entry.componentName))
-      } else {
-        const name = filter.componentName
-        result = result.filter((entry) => entry.componentName === name)
-      }
+      const pattern = filter.componentName
+      result = result.filter((entry) => matchesComponentName(pattern, entry.componentName))
     }
 
     // Filter by event type
@@ -207,8 +211,8 @@ export class LogStore implements ILogStore {
    * @param max - Maximum number of logs
    */
   setMaxLogs(max: number): void {
-    this.maxLogs = max
-    if (this.entries.length > max) {
+    this.maxLogs = normalizeMaxLogs(max)
+    if (this.entries.length > this.maxLogs) {
       this.trimLogs()
     }
   }

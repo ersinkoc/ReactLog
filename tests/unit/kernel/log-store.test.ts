@@ -254,4 +254,18 @@ describe('LogStore', () => {
       expect(store.byType.has('unmount')).toBe(true)
     })
   })
+
+  describe('filterLogs with global or sticky RegExp', () => {
+    it('matches every entry, independent of the pattern lastIndex', () => {
+      for (let i = 0; i < 4; i++) logStore.addLog(createMockLogEntry({ componentName: 'UserCard' }))
+      logStore.addLog(createMockLogEntry({ componentName: 'Other' }))
+      for (const pattern of [/User/, /User/g, /User/y, /^user/gi]) {
+        expect(logStore.filterLogs({ componentName: pattern })).toHaveLength(4)
+      }
+      const preset = /User/g
+      preset.lastIndex = 99
+      expect(logStore.filterLogs({ componentName: preset })).toHaveLength(4)
+      expect(logStore.filterLogs({ componentName: preset })).toHaveLength(4)
+    })
+  })
 })
