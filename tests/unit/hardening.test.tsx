@@ -6,7 +6,15 @@
 import { StrictMode, useState } from 'react'
 import { render, act, fireEvent } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { ReactLogProvider, DebugPanel, useLog, useAllMetrics, useLogMetrics, getKernel, createKernel } from '../../src'
+import {
+  ReactLogProvider,
+  DebugPanel,
+  useLog,
+  useAllMetrics,
+  useLogMetrics,
+  getKernel,
+  createKernel,
+} from '../../src'
 import { panelUI, remoteLogger, renderChain, renderTimer } from '../../src/plugins'
 import { safeStringify, setBounded, pushBounded, MAX_TRACKED_COMPONENTS } from '../../src/utils'
 import type { Kernel, LogEntry, MountEvent, Plugin, UpdateEvent } from '../../src/types'
@@ -17,7 +25,14 @@ function entry(id = 'c1'): LogEntry {
     timestamp: Date.now(),
     componentId: id,
     componentName: 'C',
-    event: { type: 'mount', componentId: id, componentName: 'C', timestamp: Date.now(), props: {}, initialState: {} },
+    event: {
+      type: 'mount',
+      componentId: id,
+      componentName: 'C',
+      timestamp: Date.now(),
+      props: {},
+      initialState: {},
+    },
     level: 'debug',
     formatted: 'MOUNT C',
   }
@@ -25,7 +40,12 @@ function entry(id = 'c1'): LogEntry {
 
 describe('safeStringify', () => {
   it('handles circular refs, bigint, functions, symbols, errors and DOM nodes', () => {
-    const obj: Record<string, unknown> = { n: 1n, f: function named() {}, anon: (() => () => {})(), s: Symbol('x') }
+    const obj: Record<string, unknown> = {
+      n: 1n,
+      f: function named() {},
+      anon: (() => () => {})(),
+      s: Symbol('x'),
+    }
     obj['self'] = obj
     obj['err'] = new TypeError('boom')
     obj['node'] = document.createElement('div')
@@ -110,13 +130,20 @@ describe('remoteLogger delivery', () => {
   it('falls back to keepalive fetch when custom headers are configured or the beacon is refused', () => {
     const beacon = vi.fn().mockReturnValue(false)
     vi.stubGlobal('navigator', { ...navigator, sendBeacon: beacon })
-    const withHeaders = remoteLogger({ endpoint: 'https://x.test/a', batchSize: 50, headers: { Authorization: 'x' } })
+    const withHeaders = remoteLogger({
+      endpoint: 'https://x.test/a',
+      batchSize: 50,
+      headers: { Authorization: 'x' },
+    })
     withHeaders.install(createKernel())
     withHeaders.hooks!.onLog!(entry())
     window.dispatchEvent(new Event('pagehide'))
     expect(beacon).not.toHaveBeenCalled()
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(fetchMock.mock.calls[0]![1]).toMatchObject({ keepalive: true, headers: { Authorization: 'x' } })
+    expect(fetchMock.mock.calls[0]![1]).toMatchObject({
+      keepalive: true,
+      headers: { Authorization: 'x' },
+    })
     withHeaders.uninstall()
 
     const refused = remoteLogger({ endpoint: 'https://x.test/b', batchSize: 50 })
@@ -197,7 +224,11 @@ describe('remoteLogger delivery', () => {
   it('does not register unload listeners when flushOnUnload is false', () => {
     const beacon = vi.fn().mockReturnValue(true)
     vi.stubGlobal('navigator', { ...navigator, sendBeacon: beacon })
-    const plugin = remoteLogger({ endpoint: 'https://x.test/g', batchSize: 50, flushOnUnload: false })
+    const plugin = remoteLogger({
+      endpoint: 'https://x.test/g',
+      batchSize: 50,
+      flushOnUnload: false,
+    })
     plugin.install(createKernel())
     plugin.hooks!.onLog!(entry())
     window.dispatchEvent(new Event('pagehide'))
@@ -236,7 +267,12 @@ describe('remoteLogger delivery', () => {
   })
 
   it('bounds the pending buffer while the batch is not full', () => {
-    const plugin = remoteLogger({ endpoint: 'https://x.test/i', batchSize: 10_000, maxBufferSize: 5, flushOnUnload: false })
+    const plugin = remoteLogger({
+      endpoint: 'https://x.test/i',
+      batchSize: 10_000,
+      maxBufferSize: 5,
+      flushOnUnload: false,
+    })
     plugin.install(createKernel())
     for (let i = 0; i < 20; i++) plugin.hooks!.onLog!(entry())
     expect(plugin.api.getPendingCount()).toBe(5)
@@ -250,7 +286,11 @@ describe('remoteLogger delivery', () => {
       const t = realSetTimeout(fn, ms)
       return Object.assign(t, { unref })
     })
-    const plugin = remoteLogger({ endpoint: 'https://x.test/j', batchSize: 10, flushOnUnload: false })
+    const plugin = remoteLogger({
+      endpoint: 'https://x.test/j',
+      batchSize: 10,
+      flushOnUnload: false,
+    })
     plugin.install(createKernel())
     plugin.hooks!.onLog!(entry())
     expect(unref).toHaveBeenCalled()
@@ -314,11 +354,51 @@ describe('renderChain bookkeeping', () => {
 describe('renderTimer durations', () => {
   it('uses renderDuration from useLog and ignores invalid values', () => {
     const plugin = renderTimer({ warnThreshold: 1e9, errorThreshold: 1e9 })
-    plugin.hooks!.onMount!({ ...({ type: 'mount', componentId: 'a', componentName: 'A', timestamp: Date.now(), props: {}, initialState: {} } as MountEvent), renderDuration: 3 })
-    plugin.hooks!.onUpdate!({ type: 'update', componentId: 'a', componentName: 'A', timestamp: 0, reason: 'state', renderCount: 2, renderDuration: 5 })
-    plugin.hooks!.onUpdate!({ type: 'update', componentId: 'a', componentName: 'A', timestamp: 0, reason: 'state', renderCount: 3, renderDuration: Number.NaN })
-    plugin.hooks!.onUpdate!({ type: 'update', componentId: 'a', componentName: 'A', timestamp: 0, reason: 'state', renderCount: 4 })
-    expect(plugin.api.getRenderTime('a')).toEqual({ count: 2, total: 8, average: 4, min: 3, max: 5, last: 5 })
+    plugin.hooks!.onMount!({
+      ...({
+        type: 'mount',
+        componentId: 'a',
+        componentName: 'A',
+        timestamp: Date.now(),
+        props: {},
+        initialState: {},
+      } as MountEvent),
+      renderDuration: 3,
+    })
+    plugin.hooks!.onUpdate!({
+      type: 'update',
+      componentId: 'a',
+      componentName: 'A',
+      timestamp: 0,
+      reason: 'state',
+      renderCount: 2,
+      renderDuration: 5,
+    })
+    plugin.hooks!.onUpdate!({
+      type: 'update',
+      componentId: 'a',
+      componentName: 'A',
+      timestamp: 0,
+      reason: 'state',
+      renderCount: 3,
+      renderDuration: Number.NaN,
+    })
+    plugin.hooks!.onUpdate!({
+      type: 'update',
+      componentId: 'a',
+      componentName: 'A',
+      timestamp: 0,
+      reason: 'state',
+      renderCount: 4,
+    })
+    expect(plugin.api.getRenderTime('a')).toEqual({
+      count: 2,
+      total: 8,
+      average: 4,
+      min: 3,
+      max: 5,
+      last: 5,
+    })
   })
 
   it('times real renders through useLog', () => {
@@ -362,13 +442,22 @@ describe('provider plugin lifecycle', () => {
 
   it('reports a plugin that fails to register instead of crashing the app', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const clash: Plugin = { name: 'lifecycle-logger', version: '1', type: 'optional', install() {}, uninstall() {} }
+    const clash: Plugin = {
+      name: 'lifecycle-logger',
+      version: '1',
+      type: 'optional',
+      install() {},
+      uninstall() {},
+    }
     render(
       <ReactLogProvider plugins={[clash]}>
         <div />
       </ReactLogProvider>
     )
-    expect(errors).toHaveBeenCalledWith(expect.stringContaining('Failed to register plugin "lifecycle-logger"'), expect.any(Error))
+    expect(errors).toHaveBeenCalledWith(
+      expect.stringContaining('Failed to register plugin "lifecycle-logger"'),
+      expect.any(Error)
+    )
     errors.mockRestore()
   })
 
@@ -446,7 +535,14 @@ describe('useAllMetrics', () => {
       </ReactLogProvider>
     )
     act(() => {
-      kernel!.emit({ type: 'mount', componentId: 'x', componentName: 'X', timestamp: 1, props: {}, initialState: {} })
+      kernel!.emit({
+        type: 'mount',
+        componentId: 'x',
+        componentName: 'X',
+        timestamp: 1,
+        props: {},
+        initialState: {},
+      })
     })
     const afterMount = seen.length
     act(() => {
@@ -467,10 +563,20 @@ describe('branch coverage for hardened paths', () => {
   it('renderChain visualizes a tree with several children', () => {
     const plugin = renderChain()
     const mount = (id: string, ts: number): MountEvent => ({
-      type: 'mount', componentId: id, componentName: id, timestamp: ts, props: {}, initialState: {},
+      type: 'mount',
+      componentId: id,
+      componentName: id,
+      timestamp: ts,
+      props: {},
+      initialState: {},
     })
     const update = (id: string, ts: number): UpdateEvent => ({
-      type: 'update', componentId: id, componentName: id, timestamp: ts, reason: 'state', renderCount: 2,
+      type: 'update',
+      componentId: id,
+      componentName: id,
+      timestamp: ts,
+      reason: 'state',
+      renderCount: 2,
     })
     plugin.hooks!.onMount!(mount('Root', 1000))
     plugin.hooks!.onMount!(mount('A', 1001)) // A <- Root
@@ -506,12 +612,26 @@ describe('branch coverage for hardened paths', () => {
       </ReactLogProvider>
     )
     act(() => {
-      kernel!.emit({ type: 'mount', componentId: 'g', componentName: 'Gone', timestamp: 1, props: {}, initialState: {} })
+      kernel!.emit({
+        type: 'mount',
+        componentId: 'g',
+        componentName: 'Gone',
+        timestamp: 1,
+        props: {},
+        initialState: {},
+      })
     })
     expect(value).not.toBeNull()
     act(() => {
       kernel!.clearLogs()
-      kernel!.emit({ type: 'update', componentId: 'zz', componentName: 'Gone', timestamp: 1, reason: 'state', renderCount: 2 })
+      kernel!.emit({
+        type: 'update',
+        componentId: 'zz',
+        componentName: 'Gone',
+        timestamp: 1,
+        reason: 'state',
+        renderCount: 2,
+      })
     })
     expect((value as { updateCount: number }).updateCount).toBe(1)
   })

@@ -38,7 +38,11 @@ describe('useLogMetrics', () => {
 
   it('should return null when no logs exist for component', () => {
     render(
-      <ReactLogProvider onReady={(k) => { _capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          _capturedKernel = k
+        }}
+      >
         <MetricsDisplay componentName="NonExistent" />
       </ReactLogProvider>
     )
@@ -48,7 +52,11 @@ describe('useLogMetrics', () => {
 
   it('should return metrics for tracked component', async () => {
     render(
-      <ReactLogProvider onReady={(k) => { _capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          _capturedKernel = k
+        }}
+      >
         <TrackedComponent name="TestComp" />
         <MetricsDisplay componentName="TestComp" />
       </ReactLogProvider>
@@ -70,13 +78,19 @@ describe('useLogMetrics', () => {
       return (
         <div>
           <span data-testid="count">{count}</span>
-          <button data-testid="increment" onClick={() => setCount(c => c + 1)}>+</button>
+          <button data-testid="increment" onClick={() => setCount((c) => c + 1)}>
+            +
+          </button>
         </div>
       )
     }
 
     render(
-      <ReactLogProvider onReady={(k) => { _capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          _capturedKernel = k
+        }}
+      >
         <ReRenderComponent />
         <MetricsDisplay componentName="ReRenderComp" />
       </ReactLogProvider>
@@ -146,7 +160,11 @@ describe('useAllMetrics', () => {
 
   it('should return empty array when no components tracked', () => {
     render(
-      <ReactLogProvider onReady={(k) => { _capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          _capturedKernel = k
+        }}
+      >
         <AllMetricsDisplay />
       </ReactLogProvider>
     )
@@ -156,7 +174,11 @@ describe('useAllMetrics', () => {
 
   it('should return metrics for all tracked components', async () => {
     render(
-      <ReactLogProvider onReady={(k) => { _capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          _capturedKernel = k
+        }}
+      >
         <TrackedComponent name="CompA" />
         <TrackedComponent name="CompB" />
         <TrackedComponent name="CompC" />
@@ -192,14 +214,20 @@ describe('useAllMetrics', () => {
       return (
         <div>
           {show && <TrackedComponent name="Dynamic" />}
-          <button data-testid="toggle" onClick={() => setShow(s => !s)}>Toggle</button>
+          <button data-testid="toggle" onClick={() => setShow((s) => !s)}>
+            Toggle
+          </button>
           <AllMetricsDisplay />
         </div>
       )
     }
 
     render(
-      <ReactLogProvider onReady={(k) => { _capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          _capturedKernel = k
+        }}
+      >
         <DynamicComponent />
       </ReactLogProvider>
     )
@@ -229,11 +257,13 @@ describe('useAllMetrics', () => {
 
       return (
         <div>
-          {show && (
-            <TrackedWithState name="UpdatingComp" count={count} />
-          )}
-          <button data-testid="update" onClick={() => setCount(c => c + 1)}>Update</button>
-          <button data-testid="unmount" onClick={() => setShow(false)}>Unmount</button>
+          {show && <TrackedWithState name="UpdatingComp" count={count} />}
+          <button data-testid="update" onClick={() => setCount((c) => c + 1)}>
+            Update
+          </button>
+          <button data-testid="unmount" onClick={() => setShow(false)}>
+            Unmount
+          </button>
           {showMetrics && <AllMetricsDisplay />}
         </div>
       )
@@ -241,11 +271,19 @@ describe('useAllMetrics', () => {
 
     function TrackedWithState({ name, count }: { name: string; count: number }) {
       useLog(name)
-      return <div data-testid="tracked">{name}: {count}</div>
+      return (
+        <div data-testid="tracked">
+          {name}: {count}
+        </div>
+      )
     }
 
     render(
-      <ReactLogProvider onReady={(k) => { _capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          _capturedKernel = k
+        }}
+      >
         <UpdatingComponent showMetrics={true} />
       </ReactLogProvider>
     )

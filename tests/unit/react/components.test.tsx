@@ -23,7 +23,11 @@ describe('Log Component', () => {
 
   it('should render children', () => {
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <Log name="TestLog">
           <ChildComponent value="Hello" />
         </Log>
@@ -35,7 +39,11 @@ describe('Log Component', () => {
 
   it('should emit mount event', async () => {
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <Log name="MountLog">
           <div>Content</div>
         </Log>
@@ -47,13 +55,19 @@ describe('Log Component', () => {
     })
 
     const logs = capturedKernel?.getLogs()
-    const mountEvent = logs?.entries.find(e => e.componentName === 'MountLog' && e.event.type === 'mount')
+    const mountEvent = logs?.entries.find(
+      (e) => e.componentName === 'MountLog' && e.event.type === 'mount'
+    )
     expect(mountEvent).toBeDefined()
   })
 
   it('should track props from child element', async () => {
     const { rerender } = render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <Log name="PropsLog" trackProps={true}>
           <ChildComponent value="First" />
         </Log>
@@ -65,7 +79,11 @@ describe('Log Component', () => {
     })
 
     rerender(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <Log name="PropsLog" trackProps={true}>
           <ChildComponent value="Second" />
         </Log>
@@ -77,13 +95,17 @@ describe('Log Component', () => {
     })
 
     const logs = capturedKernel?.getLogs()
-    const propsEvent = logs?.entries.find(e => e.event.type === 'props-change')
+    const propsEvent = logs?.entries.find((e) => e.event.type === 'props-change')
     expect(propsEvent).toBeDefined()
   })
 
   it('should respect trackProps=false', async () => {
     const { rerender } = render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <Log name="NoPropsLog" trackProps={false}>
           <ChildComponent value="First" />
         </Log>
@@ -95,7 +117,11 @@ describe('Log Component', () => {
     })
 
     rerender(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <Log name="NoPropsLog" trackProps={false}>
           <ChildComponent value="Second" />
         </Log>
@@ -108,7 +134,7 @@ describe('Log Component', () => {
 
     const logs = capturedKernel?.getLogs()
     const propsEvent = logs?.entries.find(
-      e => e.event.type === 'props-change' && e.componentName === 'NoPropsLog'
+      (e) => e.event.type === 'props-change' && e.componentName === 'NoPropsLog'
     )
     expect(propsEvent).toBeUndefined()
   })
@@ -116,10 +142,12 @@ describe('Log Component', () => {
   it('should handle non-element children', () => {
     expect(() => {
       render(
-        <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
-          <Log name="TextLog">
-            Just some text
-          </Log>
+        <ReactLogProvider
+          onReady={(k) => {
+            capturedKernel = k
+          }}
+        >
+          <Log name="TextLog">Just some text</Log>
         </ReactLogProvider>
       )
     }).not.toThrow()
@@ -142,7 +170,11 @@ describe('createLogWrapper', () => {
     const TrackedWrapper = createLogWrapper('PreConfigured', { trackProps: true })
 
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <TrackedWrapper>
           <div>Content</div>
         </TrackedWrapper>
@@ -154,7 +186,7 @@ describe('createLogWrapper', () => {
     })
 
     const logs = capturedKernel?.getLogs()
-    const event = logs?.entries.find(e => e.componentName === 'PreConfigured')
+    const event = logs?.entries.find((e) => e.componentName === 'PreConfigured')
     expect(event).toBeDefined()
   })
 
@@ -162,7 +194,11 @@ describe('createLogWrapper', () => {
     const Wrapper = createLogWrapper('ChildWrapper')
 
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <Wrapper>
           <span data-testid="wrapped">Wrapped Content</span>
         </Wrapper>
@@ -192,7 +228,11 @@ describe('DebugPanel', () => {
 
   it('should render when provider is present', () => {
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <DebugPanel />
       </ReactLogProvider>
     )
@@ -202,7 +242,11 @@ describe('DebugPanel', () => {
 
   it('should start collapsed when defaultCollapsed is true', () => {
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <DebugPanel defaultCollapsed={true} />
       </ReactLogProvider>
     )
@@ -214,7 +258,11 @@ describe('DebugPanel', () => {
 
   it('should start expanded when defaultCollapsed is false', () => {
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <DebugPanel defaultCollapsed={false} />
       </ReactLogProvider>
     )
@@ -225,7 +273,11 @@ describe('DebugPanel', () => {
 
   it('should toggle when clicked', () => {
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <DebugPanel defaultCollapsed={true} />
       </ReactLogProvider>
     )
@@ -241,7 +293,11 @@ describe('DebugPanel', () => {
 
   it('should clear logs when Clear button is clicked', async () => {
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <Log name="TestComponent">
           <div>Test</div>
         </Log>
@@ -267,7 +323,11 @@ describe('DebugPanel', () => {
 
   it('should respond to keyboard shortcut', () => {
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <DebugPanel shortcut="ctrl+shift+l" defaultCollapsed={true} />
       </ReactLogProvider>
     )
@@ -284,7 +344,11 @@ describe('DebugPanel', () => {
 
   it('should show "No logs yet" when empty', () => {
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <DebugPanel defaultCollapsed={false} />
       </ReactLogProvider>
     )
@@ -294,7 +358,11 @@ describe('DebugPanel', () => {
 
   it('should display logs', async () => {
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <Log name="DisplayTest">
           <div>Content</div>
         </Log>
@@ -313,7 +381,11 @@ describe('DebugPanel', () => {
 
   it('should support different positions', () => {
     const { rerender } = render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <DebugPanel position="top-left" />
       </ReactLogProvider>
     )
@@ -321,7 +393,11 @@ describe('DebugPanel', () => {
     expect(screen.getByText('ReactLog')).toBeDefined()
 
     rerender(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <DebugPanel position="top-right" />
       </ReactLogProvider>
     )
@@ -329,7 +405,11 @@ describe('DebugPanel', () => {
     expect(screen.getByText('ReactLog')).toBeDefined()
 
     rerender(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <DebugPanel position="bottom-left" />
       </ReactLogProvider>
     )
@@ -356,7 +436,12 @@ describe('DebugPanel', () => {
     }
 
     const { container } = render(
-      <ReactLogProvider plugins={[panelUIPlugin]} onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        plugins={[panelUIPlugin]}
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <DebugPanel defaultCollapsed={false} />
       </ReactLogProvider>
     )
@@ -388,7 +473,12 @@ describe('DebugPanel', () => {
     }
 
     render(
-      <ReactLogProvider plugins={[panelUIPlugin]} onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        plugins={[panelUIPlugin]}
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <DebugPanel defaultCollapsed={true} />
       </ReactLogProvider>
     )

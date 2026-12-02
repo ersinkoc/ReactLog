@@ -201,16 +201,16 @@ export class Kernel implements IKernel {
    */
   private getHookNameForEvent(eventType: EventType): keyof PluginHooks | null {
     const hookMap: Record<EventType, keyof PluginHooks | null> = {
-      'mount': 'onMount',
-      'unmount': 'onUnmount',
-      'update': 'onUpdate',
+      mount: 'onMount',
+      unmount: 'onUnmount',
+      update: 'onUpdate',
       'props-change': 'onPropsChange',
       'state-change': 'onStateChange',
       'effect-run': 'onEffectRun',
       'effect-cleanup': 'onEffectCleanup',
       'context-change': 'onContextChange',
-      'error': 'onError',
-      'log': null,
+      error: 'onError',
+      log: null,
     }
     return hookMap[eventType]
   }

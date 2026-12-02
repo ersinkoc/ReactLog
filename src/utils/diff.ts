@@ -149,10 +149,7 @@ export function diffProps(
  * @param nextDeps - Next dependencies array
  * @returns Array of indices that changed
  */
-export function findChangedDependencies(
-  prevDeps: unknown[],
-  nextDeps: unknown[]
-): number[] {
+export function findChangedDependencies(prevDeps: unknown[], nextDeps: unknown[]): number[] {
   const changed: number[] = []
   const maxLength = Math.max(prevDeps.length, nextDeps.length)
 

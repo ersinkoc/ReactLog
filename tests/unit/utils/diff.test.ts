@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { diffObjects, diffArrays, diffProps, findChangedDependencies } from '../../../src/utils/diff'
+import {
+  diffObjects,
+  diffArrays,
+  diffProps,
+  findChangedDependencies,
+} from '../../../src/utils/diff'
 
 describe('diffObjects', () => {
   it('should detect added properties', () => {

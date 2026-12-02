@@ -7,7 +7,12 @@ import type {
   PropsSnapshot,
   PropChangeStats,
 } from '../../types'
-import { setBounded, pushBounded, MAX_TRACKED_COMPONENTS, MAX_HISTORY_PER_COMPONENT } from '../../utils'
+import {
+  setBounded,
+  pushBounded,
+  MAX_TRACKED_COMPONENTS,
+  MAX_HISTORY_PER_COMPONENT,
+} from '../../utils'
 
 /**
  * Component props data
@@ -119,11 +124,15 @@ export function propsTracker(): Plugin & { api: PropsTrackerAPI } {
 
         // Add to history
         component.changeCount++
-        pushBounded(component.history, {
-          timestamp: event.timestamp,
-          props: { ...component.currentProps },
-          changes: event.changes,
-        }, MAX_HISTORY_PER_COMPONENT)
+        pushBounded(
+          component.history,
+          {
+            timestamp: event.timestamp,
+            props: { ...component.currentProps },
+            changes: event.changes,
+          },
+          MAX_HISTORY_PER_COMPONENT
+        )
       },
     },
   }

@@ -10,7 +10,9 @@ describe('errorTracker plugin', () => {
       register: vi.fn(),
       unregister: vi.fn(),
       emit: vi.fn(),
-      getLogs: vi.fn().mockReturnValue({ entries: [], byComponent: new Map(), startTime: Date.now() }),
+      getLogs: vi
+        .fn()
+        .mockReturnValue({ entries: [], byComponent: new Map(), startTime: Date.now() }),
       getPlugin: vi.fn(),
       getPlugins: vi.fn(),
     } as unknown as Kernel

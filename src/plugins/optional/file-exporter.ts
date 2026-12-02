@@ -53,16 +53,16 @@ export function fileExporter(
     // Calculate summaries
     const byComponent: Record<string, number> = {}
     const byEventType: Record<EventType, number> = {
-      'mount': 0,
-      'unmount': 0,
-      'update': 0,
+      mount: 0,
+      unmount: 0,
+      update: 0,
       'props-change': 0,
       'state-change': 0,
       'effect-run': 0,
       'effect-cleanup': 0,
       'context-change': 0,
-      'error': 0,
-      'log': 0,
+      error: 0,
+      log: 0,
     }
     const byLevel: Record<string, number> = {}
 
@@ -118,7 +118,15 @@ export function fileExporter(
   }
 
   function logsToCSV(entries: LogEntry[]): string {
-    const headers = ['id', 'timestamp', 'componentId', 'componentName', 'eventType', 'level', 'formatted']
+    const headers = [
+      'id',
+      'timestamp',
+      'componentId',
+      'componentName',
+      'eventType',
+      'level',
+      'formatted',
+    ]
     const rows = entries.map((entry) => [
       csvField(entry.id),
       new Date(entry.timestamp).toISOString(),
@@ -145,9 +153,7 @@ export function fileExporter(
       const { metadata, ...rest } = getExportDataInternal()
       // includeMetadata: false leaves out the session metadata block
       const data = options.includeMetadata ? { metadata, ...rest } : rest
-      const jsonStr = options.prettyPrint
-        ? safeStringify(data, 2)
-        : safeStringify(data)
+      const jsonStr = options.prettyPrint ? safeStringify(data, 2) : safeStringify(data)
       const fname = filename ?? `reactlog-export-${Date.now()}.json`
       downloadFileInternal(jsonStr, fname, 'application/json')
     },

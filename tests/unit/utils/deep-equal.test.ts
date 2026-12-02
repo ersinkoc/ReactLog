@@ -36,8 +36,30 @@ describe('deepEqual', () => {
     })
 
     it('should handle nested arrays', () => {
-      expect(deepEqual([[1, 2], [3, 4]], [[1, 2], [3, 4]])).toBe(true)
-      expect(deepEqual([[1, 2], [3, 4]], [[1, 2], [3, 5]])).toBe(false)
+      expect(
+        deepEqual(
+          [
+            [1, 2],
+            [3, 4],
+          ],
+          [
+            [1, 2],
+            [3, 4],
+          ]
+        )
+      ).toBe(true)
+      expect(
+        deepEqual(
+          [
+            [1, 2],
+            [3, 4],
+          ],
+          [
+            [1, 2],
+            [3, 5],
+          ]
+        )
+      ).toBe(false)
     })
   })
 
@@ -76,9 +98,18 @@ describe('deepEqual', () => {
     })
 
     it('should handle Map objects', () => {
-      const map1 = new Map([['a', 1], ['b', 2]])
-      const map2 = new Map([['a', 1], ['b', 2]])
-      const map3 = new Map([['a', 1], ['b', 3]])
+      const map1 = new Map([
+        ['a', 1],
+        ['b', 2],
+      ])
+      const map2 = new Map([
+        ['a', 1],
+        ['b', 2],
+      ])
+      const map3 = new Map([
+        ['a', 1],
+        ['b', 3],
+      ])
       expect(deepEqual(map1, map2)).toBe(true)
       expect(deepEqual(map1, map3)).toBe(false)
     })
@@ -140,7 +171,7 @@ describe('deepEqual', () => {
     it('should return false for incompatible object types', () => {
       // An object vs a function
       const obj = { a: 1 }
-      const fn = function() {}
+      const fn = function () {}
       expect(deepEqual(obj, fn)).toBe(false)
     })
 
@@ -185,7 +216,10 @@ describe('deepEqual', () => {
     })
 
     it('should return false for Maps with different sizes', () => {
-      const map1 = new Map([['a', 1], ['b', 2]])
+      const map1 = new Map([
+        ['a', 1],
+        ['b', 2],
+      ])
       const map2 = new Map([['a', 1]])
       expect(deepEqual(map1, map2)).toBe(false)
     })

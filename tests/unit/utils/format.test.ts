@@ -145,14 +145,23 @@ describe('formatValue', () => {
   })
 
   it('should format Map', () => {
-    const map = new Map([['a', 1], ['b', 2]])
+    const map = new Map([
+      ['a', 1],
+      ['b', 2],
+    ])
     const result = formatValue(map)
     expect(result).toContain('Map(2)')
     expect(result).toContain('"a" => 1')
   })
 
   it('should format large Map with ellipsis', () => {
-    const map = new Map([['a', 1], ['b', 2], ['c', 3], ['d', 4], ['e', 5]])
+    const map = new Map([
+      ['a', 1],
+      ['b', 2],
+      ['c', 3],
+      ['d', 4],
+      ['e', 5],
+    ])
     const result = formatValue(map)
     expect(result).toContain('... +2')
   })

@@ -59,7 +59,9 @@ describe('ReactLogProvider', () => {
     render(
       <ReactLogProvider
         options={{ maxLogs: 500, logLevel: 'warn' }}
-        onReady={(k) => { capturedKernel = k }}
+        onReady={(k) => {
+          capturedKernel = k
+        }}
       >
         <div>Test</div>
       </ReactLogProvider>
@@ -83,7 +85,9 @@ describe('ReactLogProvider', () => {
     render(
       <ReactLogProvider
         plugins={[customPlugin]}
-        onReady={(k) => { capturedKernel = k }}
+        onReady={(k) => {
+          capturedKernel = k
+        }}
       >
         <div>Test</div>
       </ReactLogProvider>

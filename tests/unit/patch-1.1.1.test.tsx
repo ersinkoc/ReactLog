@@ -163,7 +163,9 @@ describe('1.1.1: useLog update reasons and options.name', () => {
       }
       function App({ show }: { show: boolean }) {
         return (
-          <ReactLogProvider onReady={(k) => (kernel = k)}>{show ? <Comp /> : null}</ReactLogProvider>
+          <ReactLogProvider onReady={(k) => (kernel = k)}>
+            {show ? <Comp /> : null}
+          </ReactLogProvider>
         )
       }
       const { rerender } = render(<App show />)
@@ -241,7 +243,9 @@ describe('1.1.1: useLog update reasons and options.name', () => {
 })
 
 function pointer(target: EventTarget, type: string, x: number, y: number) {
-  target.dispatchEvent(new MouseEvent(type, { bubbles: true, composed: true, clientX: x, clientY: y, button: 0 }))
+  target.dispatchEvent(
+    new MouseEvent(type, { bubbles: true, composed: true, clientX: x, clientY: y, button: 0 })
+  )
 }
 
 describe('1.1.1: panels can be dragged and resized', () => {
@@ -254,7 +258,12 @@ describe('1.1.1: panels can be dragged and resized', () => {
     const kernel = createKernel()
     kernel.register(plugin)
     const shadow = document.getElementById('reactlog-panel-container')!.shadowRoot!
-    return { plugin, kernel, shadow, panel: () => shadow.querySelector<HTMLElement>('.reactlog-panel')! }
+    return {
+      plugin,
+      kernel,
+      shadow,
+      panel: () => shadow.querySelector<HTMLElement>('.reactlog-panel')!,
+    }
   }
 
   it('panelUI: dragging the header moves the panel, the handle resizes it', () => {
@@ -269,7 +278,14 @@ describe('1.1.1: panels can be dragged and resized', () => {
     expect(panel().style.left).toBe('60px')
 
     // The position survives re-renders caused by new log entries
-    kernel.emit({ type: 'mount', componentId: 'a', componentName: 'A', timestamp: 1, props: {}, initialState: {} })
+    kernel.emit({
+      type: 'mount',
+      componentId: 'a',
+      componentName: 'A',
+      timestamp: 1,
+      props: {},
+      initialState: {},
+    })
     expect(panel().style.left).toBe('60px')
 
     pointer(shadow.querySelector('.reactlog-resize')!, 'pointerdown', 0, 0)
@@ -366,7 +382,9 @@ describe('1.1.1: fileExporter format and includeMetadata', () => {
     )
     URL.createObjectURL = () => 'blob:x'
     URL.revokeObjectURL = () => {}
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement
+    ) {
       files.push({ name: this.download, ...pending! })
     })
     return files
@@ -376,7 +394,14 @@ describe('1.1.1: fileExporter format and includeMetadata', () => {
     const exporter = fileExporter(options)
     const kernel = createKernel()
     kernel.register(exporter)
-    kernel.emit({ type: 'mount', componentId: 'a', componentName: 'A', timestamp: 1, props: {}, initialState: {} })
+    kernel.emit({
+      type: 'mount',
+      componentId: 'a',
+      componentName: 'A',
+      timestamp: 1,
+      props: {},
+      initialState: {},
+    })
     return exporter
   }
 
@@ -388,7 +413,9 @@ describe('1.1.1: fileExporter format and includeMetadata', () => {
       ['logs.csv', 'text/csv'],
       ['logs.json', 'application/json'],
     ])
-    expect(files[0]!.text.split('\n')[0]).toBe('id,timestamp,componentId,componentName,eventType,level,formatted')
+    expect(files[0]!.text.split('\n')[0]).toBe(
+      'id,timestamp,componentId,componentName,eventType,level,formatted'
+    )
     expect(JSON.parse(files[1]!.text).logs).toHaveLength(1)
   })
 
@@ -420,7 +447,9 @@ describe('1.1.1: drag/resize edge cases', () => {
 
   function drag(target: Element, dx: number, dy: number, end = 'pointerup', button = 0) {
     act(() => {
-      target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 100, button }))
+      target.dispatchEvent(
+        new MouseEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 100, button })
+      )
       pointer(document, 'pointermove', 100 + dx, 100 + dy)
       pointer(document, end, 100 + dx, 100 + dy)
     })
@@ -428,7 +457,15 @@ describe('1.1.1: drag/resize edge cases', () => {
 
   it('DebugPanel uses the laid-out position when there is one and keeps it between drags', () => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      left: 5, top: 7, width: 400, height: 300, right: 405, bottom: 307, x: 5, y: 7, toJSON: () => ({}),
+      left: 5,
+      top: 7,
+      width: 400,
+      height: 300,
+      right: 405,
+      bottom: 307,
+      x: 5,
+      y: 7,
+      toJSON: () => ({}),
     })
     const { box, header } = renderPanel()
     drag(header, 10, 20)
@@ -458,7 +495,9 @@ describe('1.1.1: drag/resize edge cases', () => {
 
     // Unmounting in the middle of a drag removes the document listeners
     act(() => {
-      header.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 0, clientY: 0, button: 0 }))
+      header.dispatchEvent(
+        new MouseEvent('pointerdown', { bubbles: true, clientX: 0, clientY: 0, button: 0 })
+      )
     })
     const remove = vi.spyOn(document, 'removeEventListener')
     unmount()
@@ -480,18 +519,45 @@ describe('1.1.1: drag/resize edge cases', () => {
     const header = shadow.querySelector('.reactlog-header')!
     pointer(header, 'pointerdown', 0, 0)
     pointer(document, 'pointermove', 0, 0)
-    expect([panel().style.left, panel().style.top]).toEqual(['10px', `${window.innerHeight - 300 - 10}px`])
+    expect([panel().style.left, panel().style.top]).toEqual([
+      '10px',
+      `${window.innerHeight - 300 - 10}px`,
+    ])
     pointer(document, 'pointercancel', 0, 0)
 
     plugin.api.setPosition('top-right')
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      left: 5, top: 7, width: 400, height: 300, right: 405, bottom: 307, x: 5, y: 7, toJSON: () => ({}),
+      left: 5,
+      top: 7,
+      width: 400,
+      height: 300,
+      right: 405,
+      bottom: 307,
+      x: 5,
+      y: 7,
+      toJSON: () => ({}),
     })
-    header.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true, clientX: 0, clientY: 0, button: 2 }))
+    header.dispatchEvent(
+      new MouseEvent('pointerdown', {
+        bubbles: true,
+        composed: true,
+        clientX: 0,
+        clientY: 0,
+        button: 2,
+      })
+    )
     pointer(document, 'pointermove', 50, 50)
     expect(panel().style.left).toBe('')
     const resize = shadow.querySelector('.reactlog-resize')!
-    resize.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true, clientX: 0, clientY: 0, button: 2 }))
+    resize.dispatchEvent(
+      new MouseEvent('pointerdown', {
+        bubbles: true,
+        composed: true,
+        clientX: 0,
+        clientY: 0,
+        button: 2,
+      })
+    )
     expect(panel().style.left).toBe('')
 
     pointer(shadow.querySelector('.reactlog-header')!, 'pointerdown', 0, 0)

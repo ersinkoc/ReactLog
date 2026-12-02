@@ -204,8 +204,7 @@ export function useLog(
     // (they run right after this one), so for components that use
     // trackState() the event is held until then and emitted as 'parent' if
     // no state change is reported.
-    const propsChanged =
-      !!props && shouldTrackProps && diffProps(state.prevProps, props).length > 0
+    const propsChanged = !!props && shouldTrackProps && diffProps(state.prevProps, props).length > 0
     let reason: UpdateReason | null = null
     if (propsChanged) {
       reason = 'props'
@@ -239,21 +238,21 @@ export function useLog(
   // Track props function
   const trackProps = useCallback(
     (nextProps: Record<string, unknown>) => {
-    if (!kernel || !kernel.isEnabled() || !shouldTrackProps) return
+      if (!kernel || !kernel.isEnabled() || !shouldTrackProps) return
 
-    const changes = diffProps(state.prevProps, nextProps)
-    if (changes.length > 0) {
-      const propsEvent: PropsChangeEvent = {
-        type: 'props-change',
-        componentId: state.componentId,
-        componentName: displayName,
-        timestamp: Date.now(),
-        changes,
+      const changes = diffProps(state.prevProps, nextProps)
+      if (changes.length > 0) {
+        const propsEvent: PropsChangeEvent = {
+          type: 'props-change',
+          componentId: state.componentId,
+          componentName: displayName,
+          timestamp: Date.now(),
+          changes,
+        }
+        kernel.emit(propsEvent)
       }
-      kernel.emit(propsEvent)
-    }
 
-    state.prevProps = { ...nextProps }
+      state.prevProps = { ...nextProps }
     },
     [kernel, displayName, state, shouldTrackProps]
   )

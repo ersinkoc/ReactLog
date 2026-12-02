@@ -32,8 +32,10 @@ export function safeStringify(value: unknown, space?: number): string {
       ancestors.push(val)
       return { name: val.name, message: val.message, stack: val.stack }
     }
-    if (typeof (val as { nodeType?: unknown }).nodeType === 'number' &&
-        typeof (val as { nodeName?: unknown }).nodeName === 'string') {
+    if (
+      typeof (val as { nodeType?: unknown }).nodeType === 'number' &&
+      typeof (val as { nodeName?: unknown }).nodeName === 'string'
+    ) {
       return `[${(val as { nodeName: string }).nodeName}]`
     }
 

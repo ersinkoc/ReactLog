@@ -30,11 +30,5 @@ export function installCorePlugins(kernel: Kernel): void {
  * @returns Array of core plugin instances
  */
 export function createCorePlugins() {
-  return [
-    lifecycleLogger(),
-    propsTracker(),
-    stateTracker(),
-    effectTracker(),
-    consoleOutput(),
-  ]
+  return [lifecycleLogger(), propsTracker(), stateTracker(), effectTracker(), consoleOutput()]
 }

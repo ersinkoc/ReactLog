@@ -108,18 +108,24 @@ describe('LogStore', () => {
   describe('filterLogs', () => {
     beforeEach(() => {
       // Add various log entries
-      logStore.addLog(createMockLogEntry({
-        componentName: 'ComponentA',
-        level: 'debug',
-      }))
-      logStore.addLog(createMockLogEntry({
-        componentName: 'ComponentB',
-        level: 'info',
-      }))
-      logStore.addLog(createMockLogEntry({
-        componentName: 'ComponentA',
-        level: 'error',
-      }))
+      logStore.addLog(
+        createMockLogEntry({
+          componentName: 'ComponentA',
+          level: 'debug',
+        })
+      )
+      logStore.addLog(
+        createMockLogEntry({
+          componentName: 'ComponentB',
+          level: 'info',
+        })
+      )
+      logStore.addLog(
+        createMockLogEntry({
+          componentName: 'ComponentA',
+          level: 'error',
+        })
+      )
     })
 
     it('should filter by component name string', () => {

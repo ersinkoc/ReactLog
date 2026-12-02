@@ -51,7 +51,6 @@ export function useLogMetrics(componentName: string): ComponentMetrics | null {
       return
     }
 
-
     // Extract metrics from logs
     let mountTime: number | null = null
     let unmountTime: number | null = null
@@ -143,16 +142,19 @@ export function useAllMetrics(): ComponentMetrics[] {
     if (!kernel) return
 
     const logs = kernel.getLogs()
-    const componentMap = new Map<string, {
-      componentId: string
-      componentName: string
-      mountTime: number | null
-      unmountTime: number | null
-      updateCount: number
-      renderCount: number
-      lastUpdate: number | null
-      isCurrentlyMounted: boolean
-    }>()
+    const componentMap = new Map<
+      string,
+      {
+        componentId: string
+        componentName: string
+        mountTime: number | null
+        unmountTime: number | null
+        updateCount: number
+        renderCount: number
+        lastUpdate: number | null
+        isCurrentlyMounted: boolean
+      }
+    >()
 
     for (const entry of logs.entries) {
       let data = componentMap.get(entry.componentId)

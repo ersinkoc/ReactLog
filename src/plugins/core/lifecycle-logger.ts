@@ -7,7 +7,12 @@ import type {
   LifecycleLoggerAPI,
   LifecycleRecord,
 } from '../../types'
-import { setBounded, pushBounded, MAX_TRACKED_COMPONENTS, MAX_HISTORY_PER_COMPONENT } from '../../utils'
+import {
+  setBounded,
+  pushBounded,
+  MAX_TRACKED_COMPONENTS,
+  MAX_HISTORY_PER_COMPONENT,
+} from '../../utils'
 
 /**
  * Component lifecycle data
@@ -96,11 +101,15 @@ export function lifecycleLogger(): Plugin & { api: LifecycleLoggerAPI } {
         const component = components.get(event.componentId)
         if (component) {
           component.unmountTime = event.timestamp
-          pushBounded(component.history, {
-            type: 'unmount',
-            timestamp: event.timestamp,
-            details: `Unmounted after ${event.lifetime}ms`,
-          }, MAX_HISTORY_PER_COMPONENT)
+          pushBounded(
+            component.history,
+            {
+              type: 'unmount',
+              timestamp: event.timestamp,
+              details: `Unmounted after ${event.lifetime}ms`,
+            },
+            MAX_HISTORY_PER_COMPONENT
+          )
         }
       },
 
@@ -108,11 +117,15 @@ export function lifecycleLogger(): Plugin & { api: LifecycleLoggerAPI } {
         const component = components.get(event.componentId)
         if (component) {
           component.updateCount++
-          pushBounded(component.history, {
-            type: 'update',
-            timestamp: event.timestamp,
-            details: `Update #${event.renderCount} (${event.reason})`,
-          }, MAX_HISTORY_PER_COMPONENT)
+          pushBounded(
+            component.history,
+            {
+              type: 'update',
+              timestamp: event.timestamp,
+              details: `Update #${event.renderCount} (${event.reason})`,
+            },
+            MAX_HISTORY_PER_COMPONENT
+          )
         }
       },
     },

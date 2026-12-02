@@ -18,6 +18,14 @@ const kernel = createKernel()
 assert.ok(kernel instanceof Kernel)
 const tracker = errorTracker()
 kernel.register(tracker)
-kernel.emit({ type: 'error', componentId: 'c', componentName: 'C', timestamp: 1, error: new Error('x'), errorInfo: { componentStack: '' }, recovered: false })
+kernel.emit({
+  type: 'error',
+  componentId: 'c',
+  componentName: 'C',
+  timestamp: 1,
+  error: new Error('x'),
+  errorInfo: { componentStack: '' },
+  recovered: false,
+})
 assert.equal(tracker.api.getErrorCount(), 1)
 console.log('CJS smoke ok')

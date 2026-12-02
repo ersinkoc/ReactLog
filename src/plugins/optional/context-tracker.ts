@@ -6,7 +6,12 @@ import type {
   ContextTrackerAPI,
   ContextRecord,
 } from '../../types'
-import { setBounded, pushBounded, MAX_TRACKED_COMPONENTS, MAX_HISTORY_PER_COMPONENT } from '../../utils'
+import {
+  setBounded,
+  pushBounded,
+  MAX_TRACKED_COMPONENTS,
+  MAX_HISTORY_PER_COMPONENT,
+} from '../../utils'
 
 /**
  * Component context data
@@ -113,12 +118,16 @@ export function contextTracker(
           component.history.set(event.contextName, contextHistory)
         }
 
-        pushBounded(contextHistory, {
-          timestamp: event.timestamp,
-          contextName: event.contextName,
-          prevValue: event.prevValue,
-          nextValue: event.nextValue,
-        }, MAX_HISTORY_PER_COMPONENT)
+        pushBounded(
+          contextHistory,
+          {
+            timestamp: event.timestamp,
+            contextName: event.contextName,
+            prevValue: event.prevValue,
+            nextValue: event.nextValue,
+          },
+          MAX_HISTORY_PER_COMPONENT
+        )
       },
     },
 

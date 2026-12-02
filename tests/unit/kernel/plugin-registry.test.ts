@@ -160,9 +160,12 @@ describe('PluginRegistry', () => {
     it('should handle install errors gracefully', () => {
       registry.setKernel(mockKernel)
       const plugin = createMockPlugin('test')
-      plugin.install = vi.fn()
+      plugin.install = vi
+        .fn()
         .mockImplementationOnce(() => {}) // First install succeeds
-        .mockImplementationOnce(() => { throw new Error('Install failed') }) // Second install fails
+        .mockImplementationOnce(() => {
+          throw new Error('Install failed')
+        }) // Second install fails
 
       registry.register(plugin)
       registry.disablePlugin('test')

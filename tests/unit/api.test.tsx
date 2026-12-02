@@ -35,7 +35,11 @@ describe('API', () => {
 
   function renderWithProvider(children: React.ReactNode) {
     return render(
-      <ReactLogProvider onReady={(k) => { _capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          _capturedKernel = k
+        }}
+      >
         {children}
       </ReactLogProvider>
     )
@@ -76,7 +80,7 @@ describe('API', () => {
       })
 
       const logs = getLogs()
-      const hasComponentEvent = logs?.entries.some(e => e.componentName === 'EventTest')
+      const hasComponentEvent = logs?.entries.some((e) => e.componentName === 'EventTest')
       expect(hasComponentEvent).toBe(true)
     })
   })
@@ -113,7 +117,7 @@ describe('API', () => {
       })
 
       const filtered = filterLogs({ componentName: 'FilterA' })
-      expect(filtered.every(e => e.componentName === 'FilterA')).toBe(true)
+      expect(filtered.every((e) => e.componentName === 'FilterA')).toBe(true)
     })
 
     it('should filter by event type', async () => {
@@ -124,7 +128,7 @@ describe('API', () => {
       })
 
       const filtered = filterLogs({ eventType: 'mount' })
-      expect(filtered.every(e => e.event.type === 'mount')).toBe(true)
+      expect(filtered.every((e) => e.event.type === 'mount')).toBe(true)
     })
 
     it('should return empty array when no matches', async () => {

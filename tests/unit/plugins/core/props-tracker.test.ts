@@ -110,7 +110,9 @@ describe('propsTracker plugin', () => {
       }
       plugin.hooks?.onMount?.(mountEvent)
 
-      const changes: PropChange[] = [{ key: 'count', prevValue: 1, nextValue: 2, isDeepEqual: false }]
+      const changes: PropChange[] = [
+        { key: 'count', prevValue: 1, nextValue: 2, isDeepEqual: false },
+      ]
 
       const propsChangeEvent: PropsChangeEvent = {
         type: 'props-change',
@@ -138,7 +140,9 @@ describe('propsTracker plugin', () => {
       }
       plugin.hooks?.onMount?.(mountEvent)
 
-      const changes: PropChange[] = [{ key: 'newProp', prevValue: undefined, nextValue: 'new', isDeepEqual: false }]
+      const changes: PropChange[] = [
+        { key: 'newProp', prevValue: undefined, nextValue: 'new', isDeepEqual: false },
+      ]
 
       const propsChangeEvent: PropsChangeEvent = {
         type: 'props-change',
@@ -166,7 +170,9 @@ describe('propsTracker plugin', () => {
       }
       plugin.hooks?.onMount?.(mountEvent)
 
-      const changes: PropChange[] = [{ key: 'toRemove', prevValue: 'value', nextValue: undefined, isDeepEqual: false }]
+      const changes: PropChange[] = [
+        { key: 'toRemove', prevValue: 'value', nextValue: undefined, isDeepEqual: false },
+      ]
 
       const propsChangeEvent: PropsChangeEvent = {
         type: 'props-change',
@@ -197,7 +203,9 @@ describe('propsTracker plugin', () => {
 
       // Change count 5 times
       for (let i = 1; i <= 5; i++) {
-        const changes: PropChange[] = [{ key: 'count', prevValue: i - 1, nextValue: i, isDeepEqual: false }]
+        const changes: PropChange[] = [
+          { key: 'count', prevValue: i - 1, nextValue: i, isDeepEqual: false },
+        ]
         const propsChangeEvent: PropsChangeEvent = {
           type: 'props-change',
           componentId: 'comp-1',
@@ -227,7 +235,9 @@ describe('propsTracker plugin', () => {
       }
       plugin.hooks?.onMount?.(mountEvent)
 
-      const changes: PropChange[] = [{ key: 'foo', prevValue: 'bar', nextValue: 'baz', isDeepEqual: false }]
+      const changes: PropChange[] = [
+        { key: 'foo', prevValue: 'bar', nextValue: 'baz', isDeepEqual: false },
+      ]
 
       const propsChangeEvent: PropsChangeEvent = {
         type: 'props-change',
@@ -246,7 +256,9 @@ describe('propsTracker plugin', () => {
     it('should ignore props change for unknown component', () => {
       plugin.install(mockKernel)
 
-      const changes: PropChange[] = [{ key: 'foo', prevValue: 'bar', nextValue: 'baz', isDeepEqual: false }]
+      const changes: PropChange[] = [
+        { key: 'foo', prevValue: 'bar', nextValue: 'baz', isDeepEqual: false },
+      ]
 
       const propsChangeEvent: PropsChangeEvent = {
         type: 'props-change',
@@ -299,7 +311,9 @@ describe('propsTracker plugin', () => {
         }
         plugin.hooks?.onMount?.(mountEvent)
 
-        const changes: PropChange[] = [{ key: 'count', prevValue: 0, nextValue: 1, isDeepEqual: false }]
+        const changes: PropChange[] = [
+          { key: 'count', prevValue: 0, nextValue: 1, isDeepEqual: false },
+        ]
         const propsChangeEvent: PropsChangeEvent = {
           type: 'props-change',
           componentId: 'comp-1',
@@ -334,7 +348,9 @@ describe('propsTracker plugin', () => {
         plugin.hooks?.onMount?.(mountEvent)
 
         for (let i = 1; i <= 3; i++) {
-          const changes: PropChange[] = [{ key: 'count', prevValue: i - 1, nextValue: i, isDeepEqual: false }]
+          const changes: PropChange[] = [
+            { key: 'count', prevValue: i - 1, nextValue: i, isDeepEqual: false },
+          ]
           const propsChangeEvent: PropsChangeEvent = {
             type: 'props-change',
             componentId: 'comp-1',
@@ -370,7 +386,9 @@ describe('propsTracker plugin', () => {
 
         // Change 'a' 3 times
         for (let i = 1; i <= 3; i++) {
-          const changes: PropChange[] = [{ key: 'a', prevValue: i - 1, nextValue: i, isDeepEqual: false }]
+          const changes: PropChange[] = [
+            { key: 'a', prevValue: i - 1, nextValue: i, isDeepEqual: false },
+          ]
           const propsChangeEvent: PropsChangeEvent = {
             type: 'props-change',
             componentId: 'comp-1',
@@ -383,7 +401,9 @@ describe('propsTracker plugin', () => {
 
         // Change 'b' 5 times
         for (let i = 1; i <= 5; i++) {
-          const changes: PropChange[] = [{ key: 'b', prevValue: i - 1, nextValue: i, isDeepEqual: false }]
+          const changes: PropChange[] = [
+            { key: 'b', prevValue: i - 1, nextValue: i, isDeepEqual: false },
+          ]
           const propsChangeEvent: PropsChangeEvent = {
             type: 'props-change',
             componentId: 'comp-1',

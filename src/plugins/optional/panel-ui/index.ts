@@ -1,10 +1,4 @@
-import type {
-  Plugin,
-  Kernel,
-  LogEntry,
-  PanelUIOptions,
-  PanelUIAPI,
-} from '../../../types'
+import type { Plugin, Kernel, LogEntry, PanelUIOptions, PanelUIAPI } from '../../../types'
 
 /**
  * Default options for panel UI
@@ -45,9 +39,7 @@ const MIN_HEIGHT = 120
  * Creates the panel-ui plugin
  * Debug panel overlay with Shadow DOM isolation
  */
-export function panelUI(
-  userOptions: Partial<PanelUIOptions> = {}
-): Plugin & { api: PanelUIAPI } {
+export function panelUI(userOptions: Partial<PanelUIOptions> = {}): Plugin & { api: PanelUIAPI } {
   const options: PanelUIOptions = { ...DEFAULT_OPTIONS, ...userOptions }
   // At least one row; NaN, 0, negative or Infinity would disable trimming
   // (slice(-0) keeps everything) or show nothing, so they use the default.
@@ -96,8 +88,11 @@ export function panelUI(
   }
 
   function getColors() {
-    const isDark = state.theme === 'dark' ||
-      (state.theme === 'auto' && typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches)
+    const isDark =
+      state.theme === 'dark' ||
+      (state.theme === 'auto' &&
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-color-scheme: dark)').matches)
 
     return isDark
       ? {
@@ -244,7 +239,11 @@ export function panelUI(
 
     const time = createElement('span', 'reactlog-time', formatTime(log.timestamp))
     const component = createElement('span', 'reactlog-component', log.componentName)
-    const event = createElement('span', `reactlog-event reactlog-event-${log.event.type}`, log.event.type)
+    const event = createElement(
+      'span',
+      `reactlog-event reactlog-event-${log.event.type}`,
+      log.event.type
+    )
 
     entry.appendChild(time)
     entry.appendChild(component)
@@ -258,10 +257,7 @@ export function panelUI(
    * with the distance moved. Listeners live on the document so the action
    * continues when the pointer leaves the handle.
    */
-  function trackPointer(
-    start: PointerEvent,
-    onMove: (dx: number, dy: number) => void
-  ): void {
+  function trackPointer(start: PointerEvent, onMove: (dx: number, dy: number) => void): void {
     stopPointerAction?.()
     const startX = start.clientX
     const startY = start.clientY
@@ -290,12 +286,18 @@ export function panelUI(
     const margin = 10
     // Rects are empty when there is no layout (e.g. jsdom): derive the corner
     // from the panel size and the viewport instead.
-    const left = rect.width > 0 || rect.left !== 0
-      ? rect.left
-      : state.position.endsWith('left') ? margin : viewportWidth - state.width - margin
-    const top = rect.height > 0 || rect.top !== 0
-      ? rect.top
-      : state.position.startsWith('top') ? margin : viewportHeight - state.height - margin
+    const left =
+      rect.width > 0 || rect.left !== 0
+        ? rect.left
+        : state.position.endsWith('left')
+          ? margin
+          : viewportWidth - state.width - margin
+    const top =
+      rect.height > 0 || rect.top !== 0
+        ? rect.top
+        : state.position.startsWith('top')
+          ? margin
+          : viewportHeight - state.height - margin
     return { left, top }
   }
 
@@ -321,7 +323,8 @@ export function panelUI(
     header.style.touchAction = 'none'
     header.addEventListener('pointerdown', (e) => {
       // Buttons and inputs in the header keep working
-      if ((e as MouseEvent).button !== 0 || (e.target as HTMLElement).closest?.('button, input')) return
+      if ((e as MouseEvent).button !== 0 || (e.target as HTMLElement).closest?.('button, input'))
+        return
       e.preventDefault()
       const origin = currentOffset(panel)
       trackPointer(e, (dx, dy) => {
@@ -422,8 +425,10 @@ export function panelUI(
     const filteredLogs = state.logs.filter((log) => {
       if (state.filter) {
         const searchLower = state.filter.toLowerCase()
-        return log.componentName.toLowerCase().includes(searchLower) ||
-               log.event.type.toLowerCase().includes(searchLower)
+        return (
+          log.componentName.toLowerCase().includes(searchLower) ||
+          log.event.type.toLowerCase().includes(searchLower)
+        )
       }
       return true
     })
@@ -449,7 +454,11 @@ export function panelUI(
       renderPanel()
     })
 
-    const elapsed = createElement('span', undefined, formatElapsedTime(kernel?.getLogs().startTime ?? Date.now()))
+    const elapsed = createElement(
+      'span',
+      undefined,
+      formatElapsedTime(kernel?.getLogs().startTime ?? Date.now())
+    )
 
     footer.appendChild(filterInput)
     footer.appendChild(elapsed)

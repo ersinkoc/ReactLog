@@ -1,10 +1,4 @@
-import type {
-  Plugin,
-  Kernel,
-  LogEntry,
-  RemoteLoggerOptions,
-  RemoteLoggerAPI,
-} from '../../types'
+import type { Plugin, Kernel, LogEntry, RemoteLoggerOptions, RemoteLoggerAPI } from '../../types'
 import { safeStringify, matchesComponentName } from '../../utils'
 
 /**

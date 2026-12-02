@@ -29,7 +29,11 @@ describe('withLog HOC', () => {
     const WrappedComponent = withLog(SimpleComponent)
 
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <WrappedComponent message="Hello" />
       </ReactLogProvider>
     )
@@ -41,7 +45,11 @@ describe('withLog HOC', () => {
     const WrappedComponent = withLog(NamedComponent)
 
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <WrappedComponent value={42} />
       </ReactLogProvider>
     )
@@ -53,7 +61,11 @@ describe('withLog HOC', () => {
     const WrappedComponent = withLog(SimpleComponent, { name: 'CustomName' })
 
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <WrappedComponent message="Test" />
       </ReactLogProvider>
     )
@@ -63,7 +75,7 @@ describe('withLog HOC', () => {
     })
 
     const logs = capturedKernel?.getLogs()
-    const hasCustomName = logs?.entries.some(e => e.componentName === 'CustomName')
+    const hasCustomName = logs?.entries.some((e) => e.componentName === 'CustomName')
     expect(hasCustomName).toBe(true)
   })
 
@@ -71,7 +83,11 @@ describe('withLog HOC', () => {
     const WrappedComponent = withLog(NamedComponent)
 
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <WrappedComponent value={1} />
       </ReactLogProvider>
     )
@@ -81,7 +97,7 @@ describe('withLog HOC', () => {
     })
 
     const logs = capturedKernel?.getLogs()
-    const hasDisplayName = logs?.entries.some(e => e.componentName === 'NamedComponent')
+    const hasDisplayName = logs?.entries.some((e) => e.componentName === 'NamedComponent')
     expect(hasDisplayName).toBe(true)
   })
 
@@ -97,7 +113,11 @@ describe('withLog HOC', () => {
     })
 
     const { rerender } = render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <WrappedComponent message="First" />
       </ReactLogProvider>
     )
@@ -107,7 +127,11 @@ describe('withLog HOC', () => {
     })
 
     rerender(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <WrappedComponent message="Second" />
       </ReactLogProvider>
     )
@@ -117,7 +141,7 @@ describe('withLog HOC', () => {
     })
 
     const logs = capturedKernel?.getLogs()
-    const propsEvent = logs?.entries.find(e => e.event.type === 'props-change')
+    const propsEvent = logs?.entries.find((e) => e.event.type === 'props-change')
     expect(propsEvent).toBeDefined()
   })
 
@@ -128,7 +152,11 @@ describe('withLog HOC', () => {
     })
 
     const { rerender } = render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <WrappedComponent message="First" />
       </ReactLogProvider>
     )
@@ -138,7 +166,11 @@ describe('withLog HOC', () => {
     })
 
     rerender(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <WrappedComponent message="Second" />
       </ReactLogProvider>
     )
@@ -149,7 +181,7 @@ describe('withLog HOC', () => {
 
     const logs = capturedKernel?.getLogs()
     const propsEvent = logs?.entries.find(
-      e => e.event.type === 'props-change' && e.componentName === 'NoPropsTracked'
+      (e) => e.event.type === 'props-change' && e.componentName === 'NoPropsTracked'
     )
     expect(propsEvent).toBeUndefined()
   })
@@ -158,7 +190,11 @@ describe('withLog HOC', () => {
     const WrappedComponent = withLog(SimpleComponent, { name: 'MountHOC' })
 
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <WrappedComponent message="Test" />
       </ReactLogProvider>
     )
@@ -169,7 +205,7 @@ describe('withLog HOC', () => {
 
     const logs = capturedKernel?.getLogs()
     const mountEvent = logs?.entries.find(
-      e => e.event.type === 'mount' && e.componentName === 'MountHOC'
+      (e) => e.event.type === 'mount' && e.componentName === 'MountHOC'
     )
     expect(mountEvent).toBeDefined()
   })
@@ -196,7 +232,11 @@ describe('createWithLog', () => {
     const WrappedComponent = withDebugLog(TestComponent)
 
     render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <WrappedComponent text="Hello" />
       </ReactLogProvider>
     )
@@ -212,7 +252,11 @@ describe('createWithLog', () => {
     })
 
     const { rerender } = render(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <WrappedComponent text="First" />
       </ReactLogProvider>
     )
@@ -222,7 +266,11 @@ describe('createWithLog', () => {
     })
 
     rerender(
-      <ReactLogProvider onReady={(k) => { capturedKernel = k }}>
+      <ReactLogProvider
+        onReady={(k) => {
+          capturedKernel = k
+        }}
+      >
         <WrappedComponent text="Second" />
       </ReactLogProvider>
     )
@@ -233,7 +281,7 @@ describe('createWithLog', () => {
 
     const logs = capturedKernel?.getLogs()
     const propsEvent = logs?.entries.find(
-      e => e.event.type === 'props-change' && e.componentName === 'OverrideTest'
+      (e) => e.event.type === 'props-change' && e.componentName === 'OverrideTest'
     )
     expect(propsEvent).toBeDefined()
   })

@@ -4,7 +4,15 @@
 import { useEffect, useState } from 'react'
 import { render, fireEvent, act } from '@testing-library/react'
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { ReactLogProvider, useLog, createPlugin, getLogs, exportLogs, filterLogs, clearLogs } from '../../src'
+import {
+  ReactLogProvider,
+  useLog,
+  createPlugin,
+  getLogs,
+  exportLogs,
+  filterLogs,
+  clearLogs,
+} from '../../src'
 import { panelUI, fileExporter, remoteLogger } from '../../src/plugins'
 import type { MountEvent, PropsChangeEvent } from '../../src/types'
 
@@ -44,7 +52,9 @@ describe('README examples', () => {
     const mount = entries.find((e) => e.event.type === 'mount')!.event as MountEvent
     expect(mount.props).toEqual({ userId: 123 })
     const change = entries.find((e) => e.event.type === 'props-change')!.event as PropsChangeEvent
-    expect(change.changes).toEqual([expect.objectContaining({ key: 'userId', prevValue: 123, nextValue: 456 })])
+    expect(change.changes).toEqual([
+      expect.objectContaining({ key: 'userId', prevValue: 123, nextValue: 456 }),
+    ])
   })
 
   it('Optional Plugins example renders the panel and sends logs', async () => {

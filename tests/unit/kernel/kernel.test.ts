@@ -69,8 +69,8 @@ describe('Kernel', () => {
 
       // Core plugins + 2 custom
       expect(plugins.length).toBeGreaterThanOrEqual(2)
-      expect(plugins.some(p => p.name === 'plugin-1')).toBe(true)
-      expect(plugins.some(p => p.name === 'plugin-2')).toBe(true)
+      expect(plugins.some((p) => p.name === 'plugin-1')).toBe(true)
+      expect(plugins.some((p) => p.name === 'plugin-2')).toBe(true)
     })
   })
 

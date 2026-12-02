@@ -1,37 +1,17 @@
 // React components and hooks
-export {
-  ReactLogProvider,
-  getGlobalKernel,
-} from './react/provider'
+export { ReactLogProvider, getGlobalKernel } from './react/provider'
 
-export {
-  ReactLogContext,
-  useLogContext,
-  useOptionalLogContext,
-} from './react/context'
+export { ReactLogContext, useLogContext, useOptionalLogContext } from './react/context'
 
-export {
-  useLog,
-} from './react/hooks/use-log'
+export { useLog } from './react/hooks/use-log'
 
-export {
-  useLogMetrics,
-  useAllMetrics,
-} from './react/hooks/use-log-metrics'
+export { useLogMetrics, useAllMetrics } from './react/hooks/use-log-metrics'
 
-export {
-  Log,
-  createLogWrapper,
-} from './react/components/log'
+export { Log, createLogWrapper } from './react/components/log'
 
-export {
-  DebugPanel,
-} from './react/components/debug-panel'
+export { DebugPanel } from './react/components/debug-panel'
 
-export {
-  withLog,
-  createWithLog,
-} from './react/hoc/with-log'
+export { withLog, createWithLog } from './react/hoc/with-log'
 
 // Programmatic API
 export {
@@ -47,17 +27,10 @@ export {
 } from './api'
 
 // Plugin factory
-export {
-  createPlugin,
-  validatePlugin,
-  type PluginConfig,
-} from './plugin-factory'
+export { createPlugin, validatePlugin, type PluginConfig } from './plugin-factory'
 
 // Kernel (for advanced usage)
-export {
-  createKernel,
-  Kernel,
-} from './kernel'
+export { createKernel, Kernel } from './kernel'
 
 // Core plugins (for manual installation)
 export {

@@ -774,7 +774,9 @@ describe('consoleOutput plugin', () => {
       const p = consoleOutput({ filter: { componentName: /User/g }, timestamp: false })
       p.install(mockKernel)
       for (let i = 0; i < 4; i++) {
-        p.hooks?.onLog?.(entryFor({ type: 'update', componentName: 'UserCard', reason: 'parent', renderCount: 2 }))
+        p.hooks?.onLog?.(
+          entryFor({ type: 'update', componentName: 'UserCard', reason: 'parent', renderCount: 2 })
+        )
       }
       expect(consoleSpy.log).toHaveBeenCalledTimes(4)
     })
@@ -785,7 +787,14 @@ describe('consoleOutput plugin', () => {
         const p = consoleOutput({ colors })
         p.install(mockKernel)
         p.hooks?.onLog?.(
-          entryFor({ type: 'state-change', componentName: 'A%sB', hookIndex: 0, hookType: 'useState', prevState: '50%off', nextState: '100%%' })
+          entryFor({
+            type: 'state-change',
+            componentName: 'A%sB',
+            hookIndex: 0,
+            hookType: 'useState',
+            prevState: '50%off',
+            nextState: '100%%',
+          })
         )
         // console.log applies printf-style substitution when given more than
         // one argument (util.format in Node, the Console Formatter in browsers)

@@ -244,9 +244,7 @@ export function DebugPanel({
           }}
         >
           {logs.length === 0 ? (
-            <div style={{ color: '#666', textAlign: 'center', padding: 20 }}>
-              No logs yet
-            </div>
+            <div style={{ color: '#666', textAlign: 'center', padding: 20 }}>No logs yet</div>
           ) : (
             logs.map((log) => (
               <div
@@ -261,9 +259,7 @@ export function DebugPanel({
                   {new Date(log.timestamp).toLocaleTimeString()}
                 </span>{' '}
                 <span style={{ color: '#61dafb' }}>{log.componentName}</span>{' '}
-                <span style={{ color: getEventColor(log.event.type) }}>
-                  {log.event.type}
-                </span>
+                <span style={{ color: getEventColor(log.event.type) }}>{log.event.type}</span>
               </div>
             ))
           )}

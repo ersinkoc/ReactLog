@@ -122,7 +122,12 @@ export function formatPropsChangeEvent(event: PropsChangeEvent): {
     const nextStr = formatValue(change.nextValue)
     return {
       message: `  %c${esc(change.key)}:%c ${prevStr} %c\u2192%c ${nextStr}`,
-      args: [CONSOLE_STYLES.label, CONSOLE_STYLES.unchanged, CONSOLE_STYLES.changed, CONSOLE_STYLES.value],
+      args: [
+        CONSOLE_STYLES.label,
+        CONSOLE_STYLES.unchanged,
+        CONSOLE_STYLES.changed,
+        CONSOLE_STYLES.value,
+      ],
     }
   })
 
@@ -136,7 +141,10 @@ export function formatPropsChangeEvent(event: PropsChangeEvent): {
 /**
  * Format state change event for console
  */
-export function formatStateChangeEvent(event: StateChangeEvent): { message: string; args: unknown[] } {
+export function formatStateChangeEvent(event: StateChangeEvent): {
+  message: string
+  args: unknown[]
+} {
   const icon = CONSOLE_STYLES.icons.state
   const prevStr = formatValue(event.prevState)
   const nextStr = formatValue(event.nextState)

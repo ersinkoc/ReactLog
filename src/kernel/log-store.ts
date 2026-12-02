@@ -11,7 +11,9 @@ const DEFAULT_MAX_LOGS = 1000
  * (NaN, negative, Infinity) uses the default, so trimming is never disabled.
  */
 export function normalizeMaxLogs(max: unknown): number {
-  return typeof max === 'number' && Number.isFinite(max) && max >= 0 ? Math.floor(max) : DEFAULT_MAX_LOGS
+  return typeof max === 'number' && Number.isFinite(max) && max >= 0
+    ? Math.floor(max)
+    : DEFAULT_MAX_LOGS
 }
 
 /**

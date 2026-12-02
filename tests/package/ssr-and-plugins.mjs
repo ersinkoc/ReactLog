@@ -51,9 +51,28 @@ const analyticsPlugin = createPlugin({
 const kernel = createKernel()
 kernel.register(analyticsPlugin)
 kernel.register(renderTimer({ warnThreshold: 1e9, errorThreshold: 1e9 }))
-kernel.emit({ type: 'mount', componentId: 'a', componentName: 'A', timestamp: Date.now(), props: {}, initialState: {}, renderDuration: 2 })
-kernel.emit({ type: 'error', componentId: 'a', componentName: 'A', timestamp: Date.now(), error: new Error('boom'), errorInfo: { componentStack: '' }, recovered: false })
-assert.deepEqual(seen, [['mount', 'A'], ['error', 'boom']])
+kernel.emit({
+  type: 'mount',
+  componentId: 'a',
+  componentName: 'A',
+  timestamp: Date.now(),
+  props: {},
+  initialState: {},
+  renderDuration: 2,
+})
+kernel.emit({
+  type: 'error',
+  componentId: 'a',
+  componentName: 'A',
+  timestamp: Date.now(),
+  error: new Error('boom'),
+  errorInfo: { componentStack: '' },
+  recovered: false,
+})
+assert.deepEqual(seen, [
+  ['mount', 'A'],
+  ['error', 'boom'],
+])
 assert.equal(kernel.getPlugin('render-timer').api.getRenderTime('a').last, 2)
 
 // remote-logger: a partial batch is sent after batchInterval, with circular props
@@ -67,7 +86,14 @@ const k2 = createKernel()
 k2.register(remote)
 const circular = { name: 'x' }
 circular.self = circular
-k2.emit({ type: 'mount', componentId: 'b', componentName: 'B', timestamp: Date.now(), props: { circular }, initialState: {} })
+k2.emit({
+  type: 'mount',
+  componentId: 'b',
+  componentName: 'B',
+  timestamp: Date.now(),
+  props: { circular },
+  initialState: {},
+})
 await new Promise((r) => setTimeout(r, 60))
 assert.equal(bodies.length, 1)
 assert.equal(bodies[0][0].event.props.circular.self, '[Circular]')
@@ -75,8 +101,14 @@ k2.destroy()
 
 // Both entries share one chunk for kernel/utils code (splitting: true)
 const require = createRequire(import.meta.url)
-const indexFile = readFileSync(require.resolve('@oxog/reactlog').replace(/index\.cjs$/, 'index.js'), 'utf8')
-const pluginsFile = readFileSync(require.resolve('@oxog/reactlog/plugins').replace(/index\.cjs$/, 'index.js'), 'utf8')
+const indexFile = readFileSync(
+  require.resolve('@oxog/reactlog').replace(/index\.cjs$/, 'index.js'),
+  'utf8'
+)
+const pluginsFile = readFileSync(
+  require.resolve('@oxog/reactlog/plugins').replace(/index\.cjs$/, 'index.js'),
+  'utf8'
+)
 const chunkOf = (src) => (src.match(/from '\.{1,2}\/(?:\.\.\/)?(chunk-[\w-]+\.js)'/) ?? [])[1]
 assert.ok(chunkOf(indexFile), 'index imports the shared chunk')
 assert.equal(chunkOf(indexFile), chunkOf(pluginsFile))

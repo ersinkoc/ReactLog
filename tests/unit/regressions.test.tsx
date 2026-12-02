@@ -164,7 +164,14 @@ describe('useLogMetrics', () => {
     const before = renders
     act(() => {
       for (let i = 0; i < 50; i++) {
-        kernel!.emit({ type: 'update', componentId: 'other', componentName: 'Other', timestamp: Date.now(), reason: 'state', renderCount: i })
+        kernel!.emit({
+          type: 'update',
+          componentId: 'other',
+          componentName: 'Other',
+          timestamp: Date.now(),
+          reason: 'state',
+          renderCount: i,
+        })
       }
     })
     expect(renders - before).toBe(0)
@@ -192,7 +199,14 @@ function entry(overrides: Partial<LogEntry> = {}): LogEntry {
     timestamp: Date.now(),
     componentId: 'c1',
     componentName: 'C',
-    event: { type: 'mount', componentId: 'c1', componentName: 'C', timestamp: Date.now(), props: {}, initialState: {} },
+    event: {
+      type: 'mount',
+      componentId: 'c1',
+      componentName: 'C',
+      timestamp: Date.now(),
+      props: {},
+      initialState: {},
+    },
     level: 'debug',
     formatted: 'MOUNT C',
     ...overrides,
@@ -212,7 +226,11 @@ describe('remoteLogger', () => {
   })
 
   it('flushes a partial batch when batchInterval elapses', async () => {
-    const plugin = remoteLogger({ endpoint: 'https://x.test/logs', batchSize: 10, batchInterval: 1000 })
+    const plugin = remoteLogger({
+      endpoint: 'https://x.test/logs',
+      batchSize: 10,
+      batchInterval: 1000,
+    })
     plugin.install(createKernel())
     plugin.hooks!.onLog!(entry())
     plugin.hooks!.onLog!(entry())
@@ -287,7 +305,11 @@ describe('remoteLogger', () => {
 
   it('bounds the failed-log buffer when the endpoint is down', async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 503 })
-    const plugin = remoteLogger({ endpoint: 'https://x.test/logs', batchSize: 100, retryAttempts: 1 })
+    const plugin = remoteLogger({
+      endpoint: 'https://x.test/logs',
+      batchSize: 100,
+      retryAttempts: 1,
+    })
     plugin.install(createKernel())
     for (let i = 0; i < 50_000; i++) plugin.hooks!.onLog!(entry())
     await vi.advanceTimersByTimeAsync(10)
@@ -415,11 +437,31 @@ describe('core plugin memory', () => {
       installCorePlugins(kernel)
       for (let i = 0; i < 20_000; i++) {
         const id = `c${i}`
-        kernel.emit({ type: 'mount', componentId: id, componentName: 'Row', timestamp: 1, props: {}, initialState: {} })
-        kernel.emit({ type: 'unmount', componentId: id, componentName: 'Row', timestamp: 2, lifetime: 1 })
+        kernel.emit({
+          type: 'mount',
+          componentId: id,
+          componentName: 'Row',
+          timestamp: 1,
+          props: {},
+          initialState: {},
+        })
+        kernel.emit({
+          type: 'unmount',
+          componentId: id,
+          componentName: 'Row',
+          timestamp: 2,
+          lifetime: 1,
+        })
       }
       for (let i = 0; i < 20_000; i++) {
-        kernel.emit({ type: 'update', componentId: 'c19999', componentName: 'Row', timestamp: 3, reason: 'state', renderCount: i })
+        kernel.emit({
+          type: 'update',
+          componentId: 'c19999',
+          componentName: 'Row',
+          timestamp: 3,
+          reason: 'state',
+          renderCount: i,
+        })
       }
       const lifecycle = kernel.getPlugin('lifecycle-logger') as unknown as {
         api: { getMountTime(id: string): number | null; getLifecycleHistory(id: string): unknown[] }
@@ -455,7 +497,9 @@ describe('renderChain', () => {
     plugin.hooks!.onUpdate!(upd('A', 1002)) // A "triggered by" B -> cycle in 1.0.1
     expect(plugin.api.getRootCause('A')).not.toBeUndefined()
     expect(typeof plugin.api.visualizeChain()).toBe('string')
-    expect(plugin.api.getChildren('A').includes('B') && plugin.api.getChildren('B').includes('A')).toBe(false)
+    expect(
+      plugin.api.getChildren('A').includes('B') && plugin.api.getChildren('B').includes('A')
+    ).toBe(false)
   })
 })
 
@@ -503,7 +547,9 @@ describe('exportLogs', () => {
     const { exportLogs } = await import('../../src')
     const circular: Record<string, unknown> = {}
     circular['self'] = circular
-    const Box = ({ children }: { children?: React.ReactNode; data?: unknown }) => <div>{children}</div>
+    const Box = ({ children }: { children?: React.ReactNode; data?: unknown }) => (
+      <div>{children}</div>
+    )
     const Logged = withLog(Box, { name: 'Box' })
     render(
       <ReactLogProvider>
@@ -536,10 +582,24 @@ describe('foundation gaps (1.2.x audit)', () => {
   })
 
   it('remoteLogger: invalid retryAttempts use the default of 3', async () => {
-    for (const [retryAttempts, expected] of [[0, 1], [5, 5], [Number.NaN, 3], [-1, 3], [2.5, 3], [Infinity, 3]] as const) {
+    for (const [retryAttempts, expected] of [
+      [0, 1],
+      [5, 5],
+      [Number.NaN, 3],
+      [-1, 3],
+      [2.5, 3],
+      [Infinity, 3],
+    ] as const) {
       const fetchMock = offline()
       vi.stubGlobal('fetch', fetchMock)
-      const plugin = remoteLogger({ endpoint: 'https://example.invalid', retryAttempts, retryDelay: 0, batchSize: 100, flushOnUnload: false, onError: () => {} })
+      const plugin = remoteLogger({
+        endpoint: 'https://example.invalid',
+        retryAttempts,
+        retryDelay: 0,
+        batchSize: 100,
+        flushOnUnload: false,
+        onError: () => {},
+      })
       plugin.install(noKernel)
       plugin.hooks?.onLog?.(logEntry(1))
       await plugin.api.flush()
@@ -552,11 +612,23 @@ describe('foundation gaps (1.2.x audit)', () => {
     let rejectFirst!: (error: Error) => void
     const fetchMock = vi
       .fn()
-      .mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectFirst = reject }))
+      .mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectFirst = reject
+          })
+      )
       .mockImplementation(() => Promise.reject(new Error('offline')))
     vi.stubGlobal('fetch', fetchMock)
     const onError = vi.fn()
-    const plugin = remoteLogger({ endpoint: 'https://example.invalid', retryAttempts: 3, retryDelay: 0, batchSize: 100, flushOnUnload: false, onError })
+    const plugin = remoteLogger({
+      endpoint: 'https://example.invalid',
+      retryAttempts: 3,
+      retryDelay: 0,
+      batchSize: 100,
+      flushOnUnload: false,
+      onError,
+    })
     plugin.install(noKernel)
     plugin.hooks?.onLog?.(logEntry(1))
     const flushing = plugin.api.flush()
@@ -570,7 +642,13 @@ describe('foundation gaps (1.2.x audit)', () => {
     // a long retry delay is released by uninstall instead of keeping a timer
     const slow = offline()
     vi.stubGlobal('fetch', slow)
-    const again = remoteLogger({ endpoint: 'https://example.invalid', retryAttempts: 3, retryDelay: 600000, batchSize: 100, flushOnUnload: false })
+    const again = remoteLogger({
+      endpoint: 'https://example.invalid',
+      retryAttempts: 3,
+      retryDelay: 600000,
+      batchSize: 100,
+      flushOnUnload: false,
+    })
     again.install(noKernel)
     again.hooks?.onLog?.(logEntry(2))
     const pending = again.api.flush()
@@ -585,7 +663,13 @@ describe('foundation gaps (1.2.x audit)', () => {
     const fetchMock = offline()
     vi.stubGlobal('fetch', fetchMock)
     const onError = vi.fn()
-    const plugin = remoteLogger({ endpoint: 'https://example.invalid', retryAttempts: 1, batchSize: 100, flushOnUnload: false, onError })
+    const plugin = remoteLogger({
+      endpoint: 'https://example.invalid',
+      retryAttempts: 1,
+      batchSize: 100,
+      flushOnUnload: false,
+      onError,
+    })
     plugin.install(noKernel)
     plugin.hooks?.onLog?.(logEntry(1))
     plugin.uninstall()
@@ -596,7 +680,14 @@ describe('foundation gaps (1.2.x audit)', () => {
   })
 
   it('maxLogs: invalid values fall back to the default and trimming stays active', () => {
-    const mount = (i: number): MountEvent => ({ type: 'mount', componentId: `c${i}`, componentName: 'C', timestamp: i, props: {}, initialState: {} })
+    const mount = (i: number): MountEvent => ({
+      type: 'mount',
+      componentId: `c${i}`,
+      componentName: 'C',
+      timestamp: i,
+      props: {},
+      initialState: {},
+    })
     for (const maxLogs of [Number.NaN, -5, Infinity]) {
       const kernel = createKernel({ maxLogs })
       for (let i = 0; i < 1100; i++) kernel.emit(mount(i))

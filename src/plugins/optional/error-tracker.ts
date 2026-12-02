@@ -102,7 +102,7 @@ export function errorTracker(
           error: event.error,
           errorInfo: event.errorInfo,
           recovered: event.recovered,
-          stack: options.captureStack ? event.error.stack ?? null : null,
+          stack: options.captureStack ? (event.error.stack ?? null) : null,
         }
 
         addError(record)

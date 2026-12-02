@@ -6,7 +6,12 @@ import type {
   EffectTrackerAPI,
   EffectRecord,
 } from '../../types'
-import { setBounded, pushBounded, MAX_TRACKED_COMPONENTS, MAX_HISTORY_PER_COMPONENT } from '../../utils'
+import {
+  setBounded,
+  pushBounded,
+  MAX_TRACKED_COMPONENTS,
+  MAX_HISTORY_PER_COMPONENT,
+} from '../../utils'
 
 /**
  * Component effect data
@@ -101,14 +106,18 @@ export function effectTracker(): Plugin & { api: EffectTrackerAPI } {
         const reason = isMount ? 'mount' : 'deps-change'
 
         // Add to history
-        pushBounded(component.history, {
-          timestamp: event.timestamp,
-          effectIndex: event.effectIndex,
-          action: 'run',
-          dependencies: event.dependencies,
-          dependenciesChanged: event.dependenciesChanged,
-          reason,
-        }, MAX_HISTORY_PER_COMPONENT)
+        pushBounded(
+          component.history,
+          {
+            timestamp: event.timestamp,
+            effectIndex: event.effectIndex,
+            action: 'run',
+            dependencies: event.dependencies,
+            dependenciesChanged: event.dependenciesChanged,
+            reason,
+          },
+          MAX_HISTORY_PER_COMPONENT
+        )
       },
 
       onEffectCleanup(event: EffectCleanupEvent): void {
@@ -119,14 +128,18 @@ export function effectTracker(): Plugin & { api: EffectTrackerAPI } {
         component.activeEffects.delete(event.effectIndex)
 
         // Add to history
-        pushBounded(component.history, {
-          timestamp: event.timestamp,
-          effectIndex: event.effectIndex,
-          action: 'cleanup',
-          dependencies: component.effectDependencies.get(event.effectIndex) ?? [],
-          dependenciesChanged: [],
-          reason: event.reason,
-        }, MAX_HISTORY_PER_COMPONENT)
+        pushBounded(
+          component.history,
+          {
+            timestamp: event.timestamp,
+            effectIndex: event.effectIndex,
+            action: 'cleanup',
+            dependencies: component.effectDependencies.get(event.effectIndex) ?? [],
+            dependenciesChanged: [],
+            reason: event.reason,
+          },
+          MAX_HISTORY_PER_COMPONENT
+        )
       },
     },
   }

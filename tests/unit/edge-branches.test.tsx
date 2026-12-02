@@ -37,7 +37,15 @@ function entry(componentId: string, type: EventType = 'mount', name = 'C'): LogE
     timestamp: Date.now(),
     componentId,
     componentName: name,
-    event: { type, componentId, componentName: name, timestamp: Date.now(), props: {}, initialState: {}, changes: [] },
+    event: {
+      type,
+      componentId,
+      componentName: name,
+      timestamp: Date.now(),
+      props: {},
+      initialState: {},
+      changes: [],
+    },
     level: 'debug',
     formatted: `${type} ${name}`,
   } as unknown as LogEntry
@@ -62,7 +70,10 @@ describe('LogStore index maintenance', () => {
     store.addLog(entry('a', 'mount'))
     store.addLog(entry('b', 'update'))
     store.addLog(entry('c', 'error'))
-    expect(store.filterLogs({ eventType: ['mount', 'update'] }).map((e) => e.componentId)).toEqual(['a', 'b'])
+    expect(store.filterLogs({ eventType: ['mount', 'update'] }).map((e) => e.componentId)).toEqual([
+      'a',
+      'b',
+    ])
     expect(store.getLogsByComponent('missing')).toEqual([])
     expect(store.getLogsByType('context-change')).toEqual([])
   })
@@ -115,8 +126,20 @@ describe('Kernel plugin hooks', () => {
   it('emits events that have no plugin hook without calling plugins', () => {
     const kernel = createKernel()
     const onMount = vi.fn()
-    kernel.register({ name: 'p', version: '1', type: 'optional', install() {}, uninstall() {}, hooks: { onMount } })
-    kernel.emit({ type: 'log', componentId: 'x', componentName: 'X', timestamp: Date.now() } as never)
+    kernel.register({
+      name: 'p',
+      version: '1',
+      type: 'optional',
+      install() {},
+      uninstall() {},
+      hooks: { onMount },
+    })
+    kernel.emit({
+      type: 'log',
+      componentId: 'x',
+      componentName: 'X',
+      timestamp: Date.now(),
+    } as never)
     expect(onMount).not.toHaveBeenCalled()
   })
 })
@@ -154,7 +177,10 @@ describe('effectTracker fallbacks', () => {
       timestamp: 2,
       effectIndex: 5,
     } as never)
-    expect(plugin.api.getEffectHistory('c').at(-1)).toMatchObject({ action: 'cleanup', dependencies: [] })
+    expect(plugin.api.getEffectHistory('c').at(-1)).toMatchObject({
+      action: 'cleanup',
+      dependencies: [],
+    })
   })
 })
 
@@ -166,7 +192,13 @@ describe('consoleOutput effect-cleanup', () => {
     plugin.hooks!.onLog!({
       ...entry('c', 'effect-cleanup'),
       level: 'info',
-      event: { type: 'effect-cleanup', componentId: 'c', componentName: 'C', timestamp: 1, effectIndex: 0 },
+      event: {
+        type: 'effect-cleanup',
+        componentId: 'c',
+        componentName: 'C',
+        timestamp: 1,
+        effectIndex: 0,
+      },
     } as LogEntry)
     expect(log).not.toHaveBeenCalled()
   })
@@ -178,7 +210,14 @@ describe('errorTracker', () => {
     const error = new Error('first')
     const second = new Error('second')
     Object.defineProperty(second, 'stack', { value: undefined })
-    const base = { type: 'error', componentId: 'c', componentName: 'C', timestamp: 1, errorInfo: null, recovered: false }
+    const base = {
+      type: 'error',
+      componentId: 'c',
+      componentName: 'C',
+      timestamp: 1,
+      errorInfo: null,
+      recovered: false,
+    }
     plugin.hooks!.onError!({ ...base, error } as never)
     plugin.hooks!.onError!({ ...base, error: second } as never)
     const errors = plugin.api.getErrors('c')
@@ -194,14 +233,20 @@ describe('fileExporter summary', () => {
     const plugin = fileExporter()
     plugin.install(kernel)
     kernel.addLog(entry('c', 'custom' as EventType))
-    expect((plugin.api.getExportData().summary.byEventType as Record<string, number>)['custom']).toBe(1)
+    expect(
+      (plugin.api.getExportData().summary.byEventType as Record<string, number>)['custom']
+    ).toBe(1)
   })
 })
 
 describe('remoteLogger edge cases', () => {
   it('falls back to the default buffer size when maxBufferSize is explicitly undefined', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200 }))
-    const plugin = remoteLogger({ endpoint: 'https://x.test', batchSize: 5000, maxBufferSize: undefined })
+    const plugin = remoteLogger({
+      endpoint: 'https://x.test',
+      batchSize: 5000,
+      maxBufferSize: undefined,
+    })
     plugin.install(createKernel())
     for (let i = 0; i < 1005; i++) plugin.hooks!.onLog!(entry('c'))
     expect(plugin.api.getPendingCount()).toBe(1000)
@@ -236,7 +281,14 @@ describe('remoteLogger edge cases', () => {
 
 describe('renderChain edge cases', () => {
   const mount = (id: string, timestamp: number) =>
-    ({ type: 'mount', componentId: id, componentName: id, timestamp, props: {}, initialState: {} }) as never
+    ({
+      type: 'mount',
+      componentId: id,
+      componentName: id,
+      timestamp,
+      props: {},
+      initialState: {},
+    }) as never
 
   it('keeps an existing parent link when the same parent triggers the child again', () => {
     const plugin = renderChain()
@@ -253,7 +305,8 @@ describe('renderChain edge cases', () => {
     const plugin = renderChain()
     plugin.install(createKernel())
     let t = 0
-    for (let i = 0; i < MAX_TRACKED_COMPONENTS; i++) plugin.hooks!.onMount!(mount(`c${i}`, (t += 1000)))
+    for (let i = 0; i < MAX_TRACKED_COMPONENTS; i++)
+      plugin.hooks!.onMount!(mount(`c${i}`, (t += 1000)))
     // c0 is the oldest entry and also the last render
     plugin.hooks!.onMount!(mount('c0', (t += 1000)))
     plugin.hooks!.onMount!(mount('new', t + 1))
@@ -265,8 +318,16 @@ describe('renderChain edge cases', () => {
 
 describe('provider lifecycle', () => {
   it('does not clear the global kernel when an older provider unmounts', () => {
-    const first = render(<ReactLogProvider><div /></ReactLogProvider>)
-    const second = render(<ReactLogProvider><div /></ReactLogProvider>)
+    const first = render(
+      <ReactLogProvider>
+        <div />
+      </ReactLogProvider>
+    )
+    const second = render(
+      <ReactLogProvider>
+        <div />
+      </ReactLogProvider>
+    )
     const current = getKernel()
     expect(current).not.toBeNull()
     first.unmount()
@@ -278,7 +339,7 @@ describe('provider lifecycle', () => {
 
 describe('withLog naming', () => {
   it('falls back to "Component" for anonymous components', () => {
-    const Wrapped = withLog(((() => () => <span>anon</span>)()) as React.ComponentType<object>)
+    const Wrapped = withLog((() => () => <span>anon</span>)() as React.ComponentType<object>)
     expect(Wrapped.displayName).toContain('Component')
   })
 })

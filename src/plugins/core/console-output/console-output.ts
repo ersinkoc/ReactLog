@@ -1,4 +1,10 @@
-import type { Plugin, Kernel, LogEntry, ConsoleOutputOptions, ConsoleOutputAPI } from '../../../types'
+import type {
+  Plugin,
+  Kernel,
+  LogEntry,
+  ConsoleOutputOptions,
+  ConsoleOutputAPI,
+} from '../../../types'
 import {
   formatMountEvent,
   formatUnmountEvent,
@@ -101,7 +107,11 @@ export function consoleOutput(
     const groupMethod = options.collapsed ? console.groupCollapsed : console.group
 
     // Format based on event type
-    let formatted: { message: string; args: unknown[]; details?: { message: string; args: unknown[] }[] }
+    let formatted: {
+      message: string
+      args: unknown[]
+      details?: { message: string; args: unknown[] }[]
+    }
 
     switch (event.type) {
       case 'mount':
@@ -183,8 +193,7 @@ export function consoleOutput(
       // No kernel access needed
     },
 
-    uninstall(): void {
-    },
+    uninstall(): void {},
 
     api: api as unknown as Record<string, unknown>,
 

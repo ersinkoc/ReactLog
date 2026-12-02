@@ -7,7 +7,12 @@ import type {
   StateSnapshot,
   HookState,
 } from '../../types'
-import { setBounded, pushBounded, MAX_TRACKED_COMPONENTS, MAX_HISTORY_PER_COMPONENT } from '../../utils'
+import {
+  setBounded,
+  pushBounded,
+  MAX_TRACKED_COMPONENTS,
+  MAX_HISTORY_PER_COMPONENT,
+} from '../../utils'
 
 /**
  * Component state data
@@ -119,10 +124,14 @@ export function stateTracker(): Plugin & { api: StateTrackerAPI } {
         component.changeCount++
 
         // Add to history
-        pushBounded(component.history, {
-          timestamp: event.timestamp,
-          hooks: Array.from(component.currentHooks.values()),
-        }, MAX_HISTORY_PER_COMPONENT)
+        pushBounded(
+          component.history,
+          {
+            timestamp: event.timestamp,
+            hooks: Array.from(component.currentHooks.values()),
+          },
+          MAX_HISTORY_PER_COMPONENT
+        )
       },
     },
   }

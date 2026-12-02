@@ -1,4 +1,11 @@
-import type { EventType, EventHandler, KernelEvent, LogEntry, LogHandler, Unsubscribe } from '../types'
+import type {
+  EventType,
+  EventHandler,
+  KernelEvent,
+  LogEntry,
+  LogHandler,
+  Unsubscribe,
+} from '../types'
 
 /**
  * EventBus implements a pub/sub pattern for kernel events

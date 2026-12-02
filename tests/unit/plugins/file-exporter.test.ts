@@ -55,8 +55,12 @@ describe('fileExporter plugin', () => {
       click: vi.fn(),
     }
     vi.spyOn(document, 'createElement').mockReturnValue(mockLink as unknown as HTMLElement)
-    vi.spyOn(document.body, 'appendChild').mockImplementation(() => mockLink as unknown as HTMLElement)
-    vi.spyOn(document.body, 'removeChild').mockImplementation(() => mockLink as unknown as HTMLElement)
+    vi.spyOn(document.body, 'appendChild').mockImplementation(
+      () => mockLink as unknown as HTMLElement
+    )
+    vi.spyOn(document.body, 'removeChild').mockImplementation(
+      () => mockLink as unknown as HTMLElement
+    )
   })
 
   afterEach(() => {
@@ -240,8 +244,12 @@ describe('fileExporter plugin', () => {
       global.Blob = OriginalBlob
     }
     const lines = csv.split('\n')
-    expect(lines[1]).toBe('log-0,2023-11-14T22:13:20.000Z,c0,"Card, compact",mount,info,"MOUNT Card, compact"')
-    expect(lines[2]).toBe('log-1,2023-11-14T22:13:20.000Z,c1,"Say ""hi""",mount,info,"MOUNT Say ""hi"""')
+    expect(lines[1]).toBe(
+      'log-0,2023-11-14T22:13:20.000Z,c0,"Card, compact",mount,info,"MOUNT Card, compact"'
+    )
+    expect(lines[2]).toBe(
+      'log-1,2023-11-14T22:13:20.000Z,c1,"Say ""hi""",mount,info,"MOUNT Say ""hi"""'
+    )
     expect(lines[3]).toBe('log-2,2023-11-14T22:13:20.000Z,c2,"Multi')
     expect(lines[4]).toBe('line",mount,info,"MOUNT Multi')
     expect(lines[6]).toBe('log-3,2023-11-14T22:13:20.000Z,c3,Plain,mount,info,"MOUNT Plain"')
@@ -276,7 +284,10 @@ describe('fileExporter plugin', () => {
     } finally {
       global.Blob = OriginalBlob
     }
-    const cells = csv.split('\n').slice(1).map((line) => line.split(',2023-11-14T22:13:20.000Z,')[1])
+    const cells = csv
+      .split('\n')
+      .slice(1)
+      .map((line) => line.split(',2023-11-14T22:13:20.000Z,')[1])
     expect(cells).toEqual([
       `c0,'=1+1,mount,info,"'=HYPERLINK()"`,
       `c1,'+x,mount,info,"x"`,
