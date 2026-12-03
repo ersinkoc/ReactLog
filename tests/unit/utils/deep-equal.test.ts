@@ -154,6 +154,21 @@ describe('deepEqual', () => {
     })
   })
 
+  describe('shared references', () => {
+    it('compares an object referenced twice with each of its copies', () => {
+      const item = { id: 1 }
+      expect(
+        deepEqual({ selected: item, items: [item] }, { selected: { id: 1 }, items: [{ id: 1 }] })
+      ).toBe(true)
+      expect(deepEqual({ a: item, b: item }, { a: { id: 1 }, b: { id: 2 } })).toBe(false)
+    })
+
+    it('matches Set elements that are objects in any order', () => {
+      expect(deepEqual(new Set([{ k: 1 }, { k: 2 }]), new Set([{ k: 2 }, { k: 1 }]))).toBe(true)
+      expect(deepEqual(new Set([{ k: 1 }, { k: 2 }]), new Set([{ k: 2 }, { k: 3 }]))).toBe(false)
+    })
+  })
+
   describe('edge cases', () => {
     it('should return false when one is Set and other is not', () => {
       const set = new Set([1, 2])

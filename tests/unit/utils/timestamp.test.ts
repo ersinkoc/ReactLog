@@ -49,6 +49,13 @@ describe('formatDuration', () => {
     expect(formatDuration(90000)).toBe('1m 30.0s')
     expect(formatDuration(125500)).toBe('2m 5.5s')
   })
+
+  it('moves to the next unit when rounding reaches it', () => {
+    expect(formatDuration(0.9996)).toBe('1.0ms')
+    expect(formatDuration(999.96)).toBe('1.00s')
+    expect(formatDuration(59999)).toBe('1m 0.0s')
+    expect(formatDuration(119999)).toBe('2m 0.0s')
+  })
 })
 
 describe('getRelativeTime', () => {

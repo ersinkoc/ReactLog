@@ -80,6 +80,15 @@ export function deepEqual(
     return seen.get(a) === b
   }
 
+  // `seen` holds only the pairs being compared (the current path): an object
+  // that is referenced twice, or a failed candidate in a Set search, must be
+  // compared again, not matched against the pair it was first compared with
+  const result = compareObjects(a, b, seen)
+  seen.delete(a)
+  return result
+}
+
+function compareObjects(a: object, b: unknown, seen: WeakMap<object, unknown>): boolean {
   // Date comparison
   if (isDate(a) && isDate(b)) {
     return a.getTime() === b.getTime()

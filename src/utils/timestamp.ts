@@ -20,17 +20,20 @@ export function formatTimestamp(timestamp: number): string {
  * @returns Formatted duration string
  */
 export function formatDuration(ms: number): string {
-  if (ms < 1) {
+  // A unit is used only while its rounded value stays below the next unit:
+  // 999.96 is 1.00s, not 1000.0ms; 119999 is 2m 0.0s, not 1m 60.0s
+  if (ms < 1 && Number((ms * 1000).toFixed(0)) < 1000) {
     return `${(ms * 1000).toFixed(0)}μs`
   }
-  if (ms < 1000) {
+  if (Number(ms.toFixed(1)) < 1000) {
     return `${ms.toFixed(1)}ms`
   }
-  if (ms < 60000) {
+  if (Number((ms / 1000).toFixed(2)) < 60) {
     return `${(ms / 1000).toFixed(2)}s`
   }
-  const minutes = Math.floor(ms / 60000)
-  const seconds = ((ms % 60000) / 1000).toFixed(1)
+  const tenths = Math.round(ms / 100)
+  const minutes = Math.floor(tenths / 600)
+  const seconds = ((tenths % 600) / 10).toFixed(1)
   return `${minutes}m ${seconds}s`
 }
 

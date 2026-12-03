@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `deepEqual` (and so `diffProps` / `diffObjects`): an object referenced twice in
+  a value, such as `{ selected: item, items: [item] }`, now equals a copy where the
+  two references are separate equal objects, and Sets of objects match in any
+  order. Both compared unequal, so props that were deep-equal were reported as a
+  `props-change` with `isDeepEqual: false` and the update reason `'props'`.
+- `formatDuration` (unmount lifetime in the console output): a value that rounds
+  up to the next unit is shown in that unit, e.g. `999.96` is `1.00s` and
+  `119999` is `2m 0.0s` (they were `1000.0ms` and `1m 60.0s`).
+
 ## [1.2.2] - 2026-12-02
 
 ## [1.2.1] - 2026-12-02
