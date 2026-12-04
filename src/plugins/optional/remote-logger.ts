@@ -1,6 +1,7 @@
 import type { Plugin, Kernel, LogEntry, RemoteLoggerOptions, RemoteLoggerAPI } from '../../types'
 import { safeStringify, matchesComponentName } from '../../utils'
 import { withDefaults } from '../../utils/options'
+import { callReported } from '../../utils/report'
 
 const MAX_TIMER_DELAY = 2147483647
 
@@ -82,11 +83,7 @@ export function remoteLogger(
 
   function safeCall<A>(fn: ((arg: A) => void) | undefined, arg: A, label: string): void {
     if (!fn) return
-    try {
-      fn(arg)
-    } catch (error) {
-      console.error(`[ReactLog] remote-logger ${label} callback threw:`, error)
-    }
+    callReported(`[ReactLog] remote-logger ${label} callback threw:`, () => fn(arg))
   }
 
   function shouldLog(entry: LogEntry): boolean {

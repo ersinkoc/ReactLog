@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `ReactLogProvider`: an error thrown by `onReady` is logged with `console.error`.
+  Before, it escaped from the provider's layout effect: React unmounted the app
+  (or showed the nearest error boundary), the optional plugins were never
+  uninstalled and `getKernel()` kept returning the dead kernel.
+- A promise returned by a `kernel.on()` / `kernel.onLog()` handler, a plugin hook,
+  `onReady` or `remoteLogger`'s `onSuccess` / `onError` that rejects is logged with
+  `console.error`, like a thrown error. Before, it was an unhandled promise
+  rejection, which stops a Node process (tests, SSR) by default.
+
 ## [1.2.5] - 2026-12-04
 
 ### Fixed

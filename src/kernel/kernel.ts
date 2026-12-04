@@ -18,6 +18,7 @@ import { type LogStore as LogStoreImpl, createLogStore, normalizeMaxLogs } from 
 import { type PluginRegistry, createPluginRegistry } from './plugin-registry'
 import { generateUID, formatValue } from '../utils'
 import { withDefaults } from '../utils/options'
+import { callReported } from '../utils/report'
 
 /**
  * Default kernel options
@@ -185,15 +186,13 @@ export class Kernel implements IKernel {
 
     const plugins = this.pluginRegistry.getPluginsByHook(hookName)
     for (const plugin of plugins) {
-      try {
+      callReported(`[ReactLog] Plugin "${plugin.name}" hook error:`, () => {
         const hook = plugin.hooks?.[hookName]
         if (typeof hook === 'function') {
           // Type assertion needed due to union type
-          ;(hook as (e: KernelEvent) => void)(event)
+          return (hook as (e: KernelEvent) => unknown)(event)
         }
-      } catch (error) {
-        console.error(`[ReactLog] Plugin "${plugin.name}" hook error:`, error)
-      }
+      })
     }
   }
 
@@ -260,11 +259,9 @@ export class Kernel implements IKernel {
     // Call onLog hooks
     const plugins = this.pluginRegistry.getPluginsByHook('onLog')
     for (const plugin of plugins) {
-      try {
+      callReported(`[ReactLog] Plugin "${plugin.name}" onLog error:`, () =>
         plugin.hooks?.onLog?.(entry)
-      } catch (error) {
-        console.error(`[ReactLog] Plugin "${plugin.name}" onLog error:`, error)
-      }
+      )
     }
   }
 

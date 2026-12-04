@@ -190,6 +190,12 @@ const analyticsPlugin = createPlugin({
 })
 ```
 
+Errors thrown by plugin hooks, `kernel.on()` / `kernel.onLog()` handlers, the
+provider's `onReady` and `remoteLogger`'s `onSuccess` / `onError` (or a promise
+they return that rejects) are logged with `console.error` and a `[ReactLog]`
+prefix; they don't stop the other plugins and handlers. A plugin whose
+`install()` throws is logged and stays registered but disabled.
+
 ## Documentation
 
 Full documentation available at [https://reactlog.oxog.dev](https://reactlog.oxog.dev)

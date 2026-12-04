@@ -4,6 +4,7 @@ import type { ReactLogProviderProps, Kernel, Plugin } from '../types'
 import { createKernel } from '../kernel'
 import { installCorePlugins } from '../plugins/core'
 import { ReactLogContext, PluginsVersionContext } from './context'
+import { callReported } from '../utils/report'
 
 /**
  * Global kernel reference for programmatic API
@@ -69,7 +70,9 @@ function PluginInstaller({
       // trigger it on every render.
       if (readyCalledForRef.current !== kernel) {
         readyCalledForRef.current = kernel
-        onReadyRef.current?.(kernel)
+        // Nobody can catch an error thrown from this effect: report it, so it
+        // neither unmounts the app nor skips the cleanup below
+        callReported('[ReactLog] onReady callback threw:', () => onReadyRef.current?.(kernel))
       }
     } else {
       kernel.disable()

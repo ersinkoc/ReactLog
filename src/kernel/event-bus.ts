@@ -6,6 +6,7 @@ import type {
   LogHandler,
   Unsubscribe,
 } from '../types'
+import { callReported } from '../utils/report'
 
 /**
  * EventBus implements a pub/sub pattern for kernel events
@@ -74,11 +75,7 @@ export class EventBus {
     const typeHandlers = this.handlers.get(event.type)
     if (typeHandlers) {
       for (const handler of typeHandlers) {
-        try {
-          handler(event)
-        } catch (error) {
-          console.error('[ReactLog] Event handler error:', error)
-        }
+        callReported('[ReactLog] Event handler error:', () => handler(event))
       }
     }
   }
@@ -90,11 +87,7 @@ export class EventBus {
    */
   emitLog(entry: LogEntry): void {
     for (const handler of this.logHandlers) {
-      try {
-        handler(entry)
-      } catch (error) {
-        console.error('[ReactLog] Log handler error:', error)
-      }
+      callReported('[ReactLog] Log handler error:', () => handler(entry))
     }
   }
 

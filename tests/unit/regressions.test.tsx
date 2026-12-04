@@ -870,3 +870,92 @@ describe('remote logger batchInterval above the timer maximum', () => {
     vi.unstubAllGlobals()
   })
 })
+
+// Errors thrown by user callbacks (oxog-standard "Errors from user callbacks")
+describe('ReactLogProvider onReady that throws (F12)', () => {
+  it('is reported; the app stays mounted and unmounting still uninstalls the plugins', () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const error = new Error('onReady failed')
+    const uninstall = vi.fn()
+    const view = render(
+      <ReactLogProvider
+        enabled
+        plugins={[
+          { name: 'probe', version: '1.0.0', type: 'optional', install: () => {}, uninstall },
+        ]}
+        onReady={() => {
+          throw error
+        }}
+      >
+        <span data-testid="app" />
+      </ReactLogProvider>
+    )
+    expect(view.queryByTestId('app')).not.toBeNull()
+    expect(errorSpy).toHaveBeenCalledWith('[ReactLog] onReady callback threw:', error)
+    view.unmount()
+    expect(uninstall).toHaveBeenCalledTimes(1)
+    expect(getKernel()).toBeNull()
+    errorSpy.mockRestore()
+  })
+})
+
+describe('promises returned by handlers, hooks and callbacks that reject (F13)', () => {
+  it('are reported with console.error instead of becoming unhandled rejections', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const unhandled: unknown[] = []
+    const onUnhandled = (reason: unknown) => unhandled.push(reason)
+    process.on('unhandledRejection', onUnhandled)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('', { status: 500 }))
+    )
+    try {
+      const kernel = createKernel({ enabled: true, logLevel: 'debug' })
+      // Typed `() => void` like the callbacks: an async function is accepted there
+      const fail = (message: string) =>
+        (() => Promise.reject(new Error(message))) as unknown as () => void
+      kernel.on('mount', fail('handler'))
+      kernel.onLog(fail('log handler'))
+      kernel.register({
+        name: 'hooked',
+        version: '1.0.0',
+        type: 'optional',
+        install: () => {},
+        uninstall: () => {},
+        hooks: { onMount: fail('hook'), onLog: fail('onLog hook') },
+      })
+      const remote = remoteLogger({ endpoint: '/logs', retryAttempts: 1, onError: fail('onError') })
+      kernel.register(remote)
+      kernel.emit({
+        type: 'mount',
+        componentId: 'c1',
+        componentName: 'C',
+        timestamp: 1,
+        props: {},
+        initialState: {},
+      } satisfies MountEvent)
+      await remote.api.flush()
+      await new Promise((resolve) => setTimeout(resolve, 10))
+
+      expect(unhandled).toEqual([])
+      const reported = errorSpy.mock.calls.map(([message, error]) => [
+        message,
+        (error as Error).message,
+      ])
+      expect(reported).toEqual(
+        expect.arrayContaining([
+          ['[ReactLog] Event handler error:', 'handler'],
+          ['[ReactLog] Log handler error:', 'log handler'],
+          ['[ReactLog] Plugin "hooked" hook error:', 'hook'],
+          ['[ReactLog] Plugin "hooked" onLog error:', 'onLog hook'],
+          ['[ReactLog] remote-logger onError callback threw:', 'onError'],
+        ])
+      )
+      kernel.destroy()
+    } finally {
+      process.off('unhandledRejection', onUnhandled)
+      vi.unstubAllGlobals()
+      errorSpy.mockRestore()
+    }
+  })
+})
