@@ -9,6 +9,7 @@ import type {
   RenderTimeRecord,
 } from '../../types'
 import { setBounded, MAX_TRACKED_COMPONENTS } from '../../utils'
+import { withDefaults } from '../../utils/options'
 
 /**
  * Component render time data
@@ -49,7 +50,7 @@ function emptyStats(): RenderTimeStats {
 export function renderTimer(
   userOptions: Partial<RenderTimerOptions> = {}
 ): Plugin & { api: RenderTimerAPI } {
-  const options: RenderTimerOptions = { ...DEFAULT_OPTIONS, ...userOptions }
+  const options: RenderTimerOptions = withDefaults(DEFAULT_OPTIONS, userOptions)
   const components = new Map<string, ComponentRenderData>()
   const allRenders: RenderTimeRecord[] = []
 

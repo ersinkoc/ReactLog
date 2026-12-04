@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- An option passed as `undefined` now keeps its default in `createKernel`,
+  `consoleOutput` (and its `configure`), `remoteLogger`, `errorTracker`,
+  `contextTracker`, `renderTimer`, `renderChain`, `panelUI` and `fileExporter`.
+  It replaced the default, so for example `createKernel({ enabled: undefined })`
+  logged nothing, `remoteLogger({ method: undefined })` sent a GET with a body
+  that `fetch` rejects, `errorTracker({ maxErrors: undefined })` kept every
+  error, and `panelUI({ shortcut: undefined })` threw on every key press.
+- `remoteLogger({ batchInterval: Infinity })` (or any value above 2^31-1 ms) no
+  longer sends each log on its own after about 1 ms. Timers clamp such delays,
+  so batching was lost; logs are now sent when a batch is full, on `flush()`
+  or when the page is hidden.
+
 ## [1.2.3] - 2026-12-03
 
 ### Fixed

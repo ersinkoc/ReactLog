@@ -1,4 +1,5 @@
 import type { Plugin, Kernel, LogEntry, PanelUIOptions, PanelUIAPI } from '../../../types'
+import { withDefaults } from '../../../utils/options'
 
 /**
  * Default options for panel UI
@@ -40,7 +41,7 @@ const MIN_HEIGHT = 120
  * Debug panel overlay with Shadow DOM isolation
  */
 export function panelUI(userOptions: Partial<PanelUIOptions> = {}): Plugin & { api: PanelUIAPI } {
-  const options: PanelUIOptions = { ...DEFAULT_OPTIONS, ...userOptions }
+  const options: PanelUIOptions = withDefaults(DEFAULT_OPTIONS, userOptions)
   // At least one row; NaN, 0, negative or Infinity would disable trimming
   // (slice(-0) keeps everything) or show nothing, so they use the default.
   if (!(Number.isFinite(options.maxLogs) && options.maxLogs >= 1)) {

@@ -13,8 +13,16 @@ import {
   getKernel,
   withLog,
   createKernel,
+  consoleOutput,
 } from '../../src'
-import { panelUI, remoteLogger, renderTimer } from '../../src/plugins'
+import {
+  panelUI,
+  remoteLogger,
+  renderTimer,
+  errorTracker,
+  contextTracker,
+  fileExporter,
+} from '../../src/plugins'
 import type { Kernel, LogEntry, MountEvent, UpdateEvent } from '../../src/types'
 
 function Tracked({ name = 'Tracked' }: { name?: string }) {
@@ -713,5 +721,152 @@ describe('foundation gaps (1.2.x audit)', () => {
       kernel.destroy()
       document.body.innerHTML = ''
     }
+  })
+})
+
+describe('options passed as undefined keep their defaults', () => {
+  const entry = {
+    id: 'l',
+    timestamp: 1,
+    componentId: 'c',
+    componentName: 'C',
+    event: { type: 'mount', props: {}, initialState: {} },
+    level: 'info',
+    formatted: 'MOUNT C',
+  } as unknown as LogEntry
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('kernel and console output stay enabled', () => {
+    expect(createKernel({ enabled: undefined }).isEnabled()).toBe(true)
+
+    let printed = 0
+    vi.spyOn(console, 'groupCollapsed').mockImplementation(() => void printed++)
+    vi.spyOn(console, 'log').mockImplementation(() => void printed++)
+    vi.spyOn(console, 'groupEnd').mockImplementation(() => {})
+    const output = consoleOutput({ enabled: undefined })
+    output.api.configure({ enabled: undefined })
+    output.hooks?.onLog?.(entry)
+    expect(printed).toBeGreaterThan(0)
+  })
+
+  it('remote logger keeps POST, so the batch is sent', async () => {
+    const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+      new Request(url, init) // rejects a GET with a body like a real fetch
+      return new Response('', { status: 200 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const onError = vi.fn()
+    const plugin = remoteLogger({ endpoint: 'https://logs.invalid/x', method: undefined, onError })
+    plugin.install({} as Kernel)
+    plugin.hooks?.onLog?.(entry)
+    await plugin.api.flush()
+    plugin.uninstall()
+    vi.unstubAllGlobals()
+    expect(onError).not.toHaveBeenCalled()
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('POST')
+  })
+
+  it('plugins keep their caps, thresholds and tracking defaults', () => {
+    const errors = errorTracker({ maxErrors: undefined })
+    errors.install({} as Kernel)
+    for (let i = 0; i < 150; i++) {
+      errors.hooks?.onError?.({
+        componentId: 'c',
+        componentName: 'C',
+        error: new Error(String(i)),
+        errorInfo: { componentStack: '' },
+        recovered: false,
+        timestamp: i,
+      } as never)
+    }
+    expect(errors.api.getErrorCount()).toBe(100)
+
+    const contexts = contextTracker({ trackAll: undefined })
+    contexts.hooks?.onContextChange?.({
+      type: 'context-change',
+      componentId: 'c',
+      componentName: 'C',
+      contextName: 'Theme',
+      prevValue: 1,
+      nextValue: 2,
+      timestamp: 1,
+    } as never)
+    expect(contexts.api.getContextValue('c', 'Theme')).toBe(2)
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const timer = renderTimer({ warnThreshold: undefined, errorThreshold: undefined })
+    timer.hooks?.onUpdate?.({
+      type: 'update',
+      componentId: 'c',
+      componentName: 'C',
+      renderDuration: 500,
+      timestamp: 1,
+    } as never)
+    expect(warn).toHaveBeenCalled()
+  })
+
+  it('panel shortcut and JSON metadata keep their defaults', () => {
+    const kernel = createKernel()
+    const panel = panelUI({ shortcut: undefined })
+    const errors: unknown[] = []
+    const onError = (e: ErrorEvent) => {
+      errors.push(e.error)
+      e.preventDefault()
+    }
+    window.addEventListener('error', onError)
+    panel.install(kernel)
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'l', ctrlKey: true, shiftKey: true })
+    )
+    window.removeEventListener('error', onError)
+    panel.uninstall()
+    expect(errors).toEqual([])
+
+    const exporter = fileExporter({ includeMetadata: undefined })
+    exporter.install(kernel)
+    let blob: Blob | undefined
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((b) => {
+      blob = b as Blob
+      return 'blob:x'
+    })
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    exporter.api.exportJSON('x.json')
+    expect(blob).toBeDefined()
+    return new Promise<void>((resolve) => {
+      const reader = new FileReader()
+      reader.onload = () => {
+        expect(JSON.parse(reader.result as string)).toHaveProperty('metadata')
+        kernel.destroy()
+        resolve()
+      }
+      reader.readAsText(blob as Blob)
+    })
+  })
+})
+
+describe('remote logger batchInterval above the timer maximum', () => {
+  it('does not send every log after ~1 ms for Infinity', async () => {
+    const fetchMock = vi.fn(async () => new Response('', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const entry = { id: 'l', componentName: 'C', event: { type: 'mount' } } as unknown as LogEntry
+    const plugin = remoteLogger({
+      endpoint: 'https://logs.invalid/x',
+      batchSize: 2,
+      batchInterval: Infinity,
+    })
+    plugin.install({} as Kernel)
+    plugin.hooks?.onLog?.(entry)
+    // Node/browsers clamp Infinity to ~1 ms; a 20 ms timer fires after that.
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(fetchMock).not.toHaveBeenCalled()
+    plugin.hooks?.onLog?.(entry)
+    await plugin.api.flush()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    plugin.uninstall()
+    vi.unstubAllGlobals()
   })
 })

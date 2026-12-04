@@ -17,6 +17,7 @@ import { type EventBus, createEventBus } from './event-bus'
 import { type LogStore as LogStoreImpl, createLogStore, normalizeMaxLogs } from './log-store'
 import { type PluginRegistry, createPluginRegistry } from './plugin-registry'
 import { generateUID, formatValue } from '../utils'
+import { withDefaults } from '../utils/options'
 
 /**
  * Default kernel options
@@ -94,7 +95,7 @@ export class Kernel implements IKernel {
   private _enabled: boolean
 
   constructor(options: KernelOptions = {}) {
-    this.options = { ...DEFAULT_OPTIONS, ...options }
+    this.options = withDefaults(DEFAULT_OPTIONS, options)
     this.options.maxLogs = normalizeMaxLogs(this.options.maxLogs)
     this._enabled = this.options.enabled
 

@@ -12,6 +12,7 @@ import {
   MAX_TRACKED_COMPONENTS,
   MAX_HISTORY_PER_COMPONENT,
 } from '../../utils'
+import { withDefaults } from '../../utils/options'
 
 /**
  * Component context data
@@ -38,7 +39,7 @@ const DEFAULT_OPTIONS: ContextTrackerOptions = {
 export function contextTracker(
   userOptions: Partial<ContextTrackerOptions> = {}
 ): Plugin & { api: ContextTrackerAPI } {
-  const options: ContextTrackerOptions = { ...DEFAULT_OPTIONS, ...userOptions }
+  const options: ContextTrackerOptions = withDefaults(DEFAULT_OPTIONS, userOptions)
   const components = new Map<string, ComponentContext>()
   const trackedContexts = new Set<string>()
 

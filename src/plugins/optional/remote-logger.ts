@@ -1,5 +1,8 @@
 import type { Plugin, Kernel, LogEntry, RemoteLoggerOptions, RemoteLoggerAPI } from '../../types'
 import { safeStringify, matchesComponentName } from '../../utils'
+import { withDefaults } from '../../utils/options'
+
+const MAX_TIMER_DELAY = 2147483647
 
 /**
  * Default options for remote logger
@@ -36,7 +39,10 @@ class SerializationError extends Error {
 export function remoteLogger(
   userOptions: Partial<RemoteLoggerOptions> & { endpoint: string }
 ): Plugin & { api: RemoteLoggerAPI } {
-  const options: RemoteLoggerOptions = { ...DEFAULT_OPTIONS, ...userOptions }
+  const options: RemoteLoggerOptions = withDefaults<RemoteLoggerOptions>(
+    { ...DEFAULT_OPTIONS, endpoint: userOptions.endpoint },
+    userOptions
+  )
   const maxBuffer = Math.max(1, options.maxBufferSize ?? 1000)
   // A non-negative integer; anything else (NaN, negative, fractional,
   // Infinity) would send nothing or retry forever, so it uses the default.
@@ -213,6 +219,10 @@ export function remoteLogger(
 
   function scheduleBatch(): void {
     if (batchTimer) return
+    // Timers clamp delays above 2^31-1 ms (and Infinity) to ~1 ms, which would
+    // send every log on its own. Treat those as "no time-based flush": logs go
+    // out when a batch is full, on flush() or when the page is hidden.
+    if (options.batchInterval > MAX_TIMER_DELAY) return
 
     batchTimer = setTimeout(() => {
       batchTimer = null

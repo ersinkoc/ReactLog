@@ -8,6 +8,7 @@ import type {
   ExportData,
 } from '../../types'
 import { safeStringify } from '../../utils'
+import { withDefaults } from '../../utils/options'
 
 /**
  * Default options for file exporter
@@ -25,7 +26,7 @@ const DEFAULT_OPTIONS: FileExporterOptions = {
 export function fileExporter(
   userOptions: Partial<FileExporterOptions> = {}
 ): Plugin & { api: FileExporterAPI } {
-  const options: FileExporterOptions = { ...DEFAULT_OPTIONS, ...userOptions }
+  const options: FileExporterOptions = withDefaults(DEFAULT_OPTIONS, userOptions)
   let kernel: Kernel | null = null
 
   function getExportDataInternal(): ExportData {

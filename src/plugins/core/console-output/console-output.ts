@@ -19,6 +19,7 @@ import {
   CONSOLE_STYLES,
 } from './formatters'
 import { matchesComponentName } from '../../../utils'
+import { withDefaults } from '../../../utils/options'
 
 /**
  * Turns a format string into the text it prints: drops `%c` style markers and
@@ -50,12 +51,12 @@ const DEFAULT_OPTIONS: ConsoleOutputOptions = {
 export function consoleOutput(
   userOptions: Partial<ConsoleOutputOptions> = {}
 ): Plugin & { api: ConsoleOutputAPI } {
-  let options: ConsoleOutputOptions = { ...DEFAULT_OPTIONS, ...userOptions }
+  let options: ConsoleOutputOptions = withDefaults(DEFAULT_OPTIONS, userOptions)
   let paused = false
 
   const api: ConsoleOutputAPI = {
     configure(newOptions: Partial<ConsoleOutputOptions>): void {
-      options = { ...options, ...newOptions }
+      options = withDefaults(options, newOptions)
     },
 
     pause(): void {

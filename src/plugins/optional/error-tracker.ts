@@ -7,6 +7,7 @@ import type {
   ErrorRecord,
 } from '../../types'
 import { generateUID } from '../../utils'
+import { withDefaults } from '../../utils/options'
 
 /**
  * Default options for error tracker
@@ -23,7 +24,7 @@ const DEFAULT_OPTIONS: ErrorTrackerOptions = {
 export function errorTracker(
   userOptions: Partial<ErrorTrackerOptions> = {}
 ): Plugin & { api: ErrorTrackerAPI } {
-  const options: ErrorTrackerOptions = { ...DEFAULT_OPTIONS, ...userOptions }
+  const options: ErrorTrackerOptions = withDefaults(DEFAULT_OPTIONS, userOptions)
   const errors: ErrorRecord[] = []
   const errorsByComponent = new Map<string, ErrorRecord[]>()
 

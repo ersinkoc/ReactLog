@@ -8,6 +8,7 @@ import type {
   RenderChainNode,
 } from '../../types'
 import { MAX_TRACKED_COMPONENTS } from '../../utils'
+import { withDefaults } from '../../utils/options'
 
 /**
  * Default options for render chain
@@ -28,7 +29,7 @@ const CHAIN_WINDOW = 50
 export function renderChain(
   userOptions: Partial<RenderChainOptions> = {}
 ): Plugin & { api: RenderChainAPI } {
-  const options: RenderChainOptions = { ...DEFAULT_OPTIONS, ...userOptions }
+  const options: RenderChainOptions = withDefaults(DEFAULT_OPTIONS, userOptions)
   const nodes = new Map<string, RenderChainNode>()
   const parentMap = new Map<string, string>()
   const childrenMap = new Map<string, Set<string>>()
