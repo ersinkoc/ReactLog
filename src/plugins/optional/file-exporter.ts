@@ -52,7 +52,9 @@ export function fileExporter(
     const entries = logStore.entries
 
     // Calculate summaries
-    const byComponent: Record<string, number> = {}
+    // Counted in a Map: component names such as "constructor" or "__proto__"
+    // must not read (or write) members inherited from Object.prototype
+    const componentCounts = new Map<string, number>()
     const byEventType: Record<EventType, number> = {
       mount: 0,
       unmount: 0,
@@ -69,7 +71,7 @@ export function fileExporter(
 
     for (const entry of entries) {
       // By component
-      byComponent[entry.componentName] = (byComponent[entry.componentName] ?? 0) + 1
+      componentCounts.set(entry.componentName, (componentCounts.get(entry.componentName) ?? 0) + 1)
 
       // By event type
       byEventType[entry.event.type] = (byEventType[entry.event.type] ?? 0) + 1
@@ -77,6 +79,9 @@ export function fileExporter(
       // By level
       byLevel[entry.level] = (byLevel[entry.level] ?? 0) + 1
     }
+
+    // fromEntries defines own properties, so "__proto__" is kept as a name
+    const byComponent: Record<string, number> = Object.fromEntries(componentCounts)
 
     return {
       metadata: {

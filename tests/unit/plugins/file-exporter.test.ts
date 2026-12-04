@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { fileExporter } from '../../../src/plugins/optional/file-exporter'
+import { createKernel } from '../../../src/kernel'
 import type { Kernel, LogEntry } from '../../../src/types'
 
 describe('fileExporter plugin', () => {
@@ -297,5 +298,32 @@ describe('fileExporter plugin', () => {
       `c5, =ok,mount,info,"x"`,
       `c6,a=b,mount,info,"x"`,
     ])
+  })
+})
+
+// F11: summary.byComponent read inherited members for names like "constructor"
+describe('fileExporter summary with component names inherited from Object.prototype', () => {
+  it('counts "constructor", "toString" and "__proto__" like any other name', () => {
+    const kernel = createKernel()
+    const exporter = fileExporter()
+    kernel.register(exporter)
+    const names = ['constructor', 'toString', 'toString', '__proto__', 'Button']
+    names.forEach((componentName, index) => {
+      kernel.emit({
+        type: 'mount',
+        componentId: `c${index}`,
+        componentName,
+        timestamp: 1,
+        props: {},
+        initialState: {},
+      })
+    })
+
+    const { byComponent } = exporter.api.getExportData().summary
+
+    expect(JSON.parse(JSON.stringify(byComponent))).toEqual(
+      JSON.parse('{"constructor":1,"toString":2,"__proto__":1,"Button":1}')
+    )
+    expect(Object.getPrototypeOf(byComponent)).toBe(Object.prototype)
   })
 })

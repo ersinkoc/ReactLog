@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `fileExporter`: the export summary `byComponent` counts components named
+  `constructor`, `toString`, `__proto__` (or any other `Object.prototype` member)
+  correctly. Before, such a name was counted as text like
+  `"function Object() { [native code] }1"`, and `__proto__` was left out of the
+  summary.
+
 ## [1.2.4] - 2026-12-04
 
 ### Fixed
